@@ -130,7 +130,7 @@ export function AnalyticsTable({ channels }: AnalyticsTableProps) {
                     {c.cpl > 0 ? `${fmt(c.cpl)} ₽` : "—"}
                   </td>
                   <td className="px-4 py-2.5 text-xs text-muted-foreground">
-                    {fmt(c.sales)}
+                    {c.sales == null ? "—" : fmt(c.sales)}
                   </td>
                   <td className="px-4 py-2.5">
                     <RomiBadge romi={c.romi} maxRomi={maxRomi} />

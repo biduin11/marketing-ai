@@ -92,11 +92,7 @@ function RecentConversions({ channels }: { channels: ChannelMetrics[] }) {
     .filter((c) => c.leads > 0)
     .sort((a, b) => b.leads - a.leads)
     .slice(0, 5)
-    .map((c, i) => ({
-      source: c.channel,
-      timeAgo: `${(i + 1) * 2 + i} ч назад`,
-      value: Math.round(c.revenue / Math.max(c.sales, 1)),
-    }))
+    .map((c) => ({ source: c.channel, leads: c.leads }))
 
   return (
     <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
@@ -117,11 +113,11 @@ function RecentConversions({ channels }: { channels: ChannelMetrics[] }) {
                   {e.source}
                 </p>
                 <p className="text-[10px] text-muted-foreground">
-                  {e.timeAgo}
+                  за выбранный период
                 </p>
               </div>
               <span className="shrink-0 text-xs font-semibold text-foreground">
-                {fmt(e.value)} ₽
+                {fmt(e.leads)} лидов
               </span>
             </div>
           ))}

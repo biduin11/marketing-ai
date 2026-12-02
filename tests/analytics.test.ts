@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
   computeDelta,
+  sumKnown,
   getPreviousRange,
 } from "../lib/services/analytics.service"
 
@@ -23,5 +24,14 @@ describe("analytics calculations", () => {
       from: new Date("2026-06-30T00:00:00.000Z"),
       to: from,
     })
+  })
+})
+
+describe("factual totals", () => {
+  it("does not substitute zero for unknown values", () => {
+    expect(sumKnown([10, null])).toBeNull()
+    expect(sumKnown([])).toBeNull()
+    expect(sumKnown([0, 0])).toBe(0)
+    expect(sumKnown([10, 5])).toBe(15)
   })
 })

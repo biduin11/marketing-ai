@@ -6,6 +6,10 @@ export interface MetricSummary {
   totalLeads: number
   totalClicks: number
   totalImpressions: number
+  totalSales: number | null
+  totalVisits: number | null
+  totalNewCustomers: number | null
+  totalGrossProfit: number | null
   roi: number
   romi: number
   cac: number
@@ -28,10 +32,12 @@ export interface ChannelMetrics {
   cpc: number
   cpm: number
   ctr: number
-  sales: number
+  sales: number | null
+  visits: number | null
 }
 
 export interface TimeSeriesPoint {
+  sales: number | null
   date: string
   spend: number
   revenue: number
@@ -42,7 +48,7 @@ export interface TimeSeriesPoint {
 
 export interface FunnelStep {
   label: string
-  value: number
+  value: number | null
   rate?: string
   isCurrency?: boolean
 }
@@ -53,6 +59,12 @@ function safeDiv(numerator: number, denominator: number): number {
 
 function calcRoi(spend: number, revenue: number): number {
   return spend === 0 ? 0 : ((revenue - spend) / spend) * 100
+}
+
+// A total is known only if every contributing row supplies the fact.
+export function sumKnown(values: (number | null | undefined)[]): number | null {
+  if (!values.length || values.some(v => v == null)) return null
+  return values.reduce<number>((sum, v) => sum + (v ?? 0), 0)
 }
 
 export function computeSummary(metrics: Metric[]): MetricSummary {
@@ -68,6 +80,10 @@ export function computeSummary(metrics: Metric[]): MetricSummary {
     totalLeads,
     totalClicks,
     totalImpressions,
+    totalSales: sumKnown(metrics.map(m => m.sales)),
+    totalVisits: sumKnown(metrics.map(m => m.visits)),
+    totalNewCustomers: sumKnown(metrics.map(m => m.newCustomers)),
+    totalGrossProfit: sumKnown(metrics.map(m => m.grossProfit)),
     roi: calcRoi(totalSpend, totalRevenue),
     romi: calcRoi(totalSpend, totalRevenue),
     cac: safeDiv(totalSpend, totalLeads),
@@ -106,20 +122,22 @@ export function computeChannelBreakdown(metrics: Metric[]): ChannelMetrics[] {
         cpc: safeDiv(spend, clicks),
         cpm: safeDiv(spend, impressions) * 1000,
         ctr: impressions > 0 ? safeDiv(clicks, impressions) * 100 : 0,
-        sales: Math.round(leads * 0.278),
+        sales: sumKnown(rows.map(r => r.sales)),
+        visits: sumKnown(rows.map(r => r.visits)),
       }
     })
     .sort((a, b) => b.roi - a.roi)
 }
 
 export function computeTimeSeries(metrics: Metric[]): TimeSeriesPoint[] {
-  const map = new Map<string, { spend: number; revenue: number; clicks: number; leads: number; impressions: number }>()
+  const map = new Map<string, { spend: number; revenue: number; clicks: number; leads: number; impressions: number; sales: number | null }>()
   for (const m of metrics) {
     const key = m.date instanceof Date
       ? m.date.toISOString().slice(0, 10)
       : String(m.date).slice(0, 10)
-    const existing = map.get(key) ?? { spend: 0, revenue: 0, clicks: 0, leads: 0, impressions: 0 }
+    const existing = map.get(key) ?? { spend: 0, revenue: 0, clicks: 0, leads: 0, impressions: 0, sales: 0 }
     map.set(key, {
+      sales: existing.sales == null || m.sales == null ? null : existing.sales + m.sales,
       spend: existing.spend + m.spend,
       revenue: existing.revenue + m.revenue,
       clicks: existing.clicks + m.clicks,
@@ -133,8 +151,8 @@ export function computeTimeSeries(metrics: Metric[]): TimeSeriesPoint[] {
 }
 
 export function computeFunnel(summary: MetricSummary): FunnelStep[] {
-  const visitors = Math.round(summary.totalClicks * 0.667)
-  const sales = Math.round(summary.totalLeads * 0.278)
+  const visitors = summary.totalVisits
+  const sales = summary.totalSales
   const imp = summary.totalImpressions
   return [
     { label: "Показы", value: imp },
@@ -144,25 +162,25 @@ export function computeFunnel(summary: MetricSummary): FunnelStep[] {
       rate: imp > 0 ? `${((summary.totalClicks / imp) * 100).toFixed(2)}%` : undefined,
     },
     {
-      label: "Посетители",
+      label: "Визиты",
       value: visitors,
-      rate: summary.totalClicks > 0 ? `${((visitors / summary.totalClicks) * 100).toFixed(2)}%` : undefined,
+      rate: visitors != null && summary.totalClicks > 0 ? `${((visitors / summary.totalClicks) * 100).toFixed(2)}%` : undefined,
     },
     {
       label: "Лиды",
       value: summary.totalLeads,
-      rate: visitors > 0 ? `${((summary.totalLeads / visitors) * 100).toFixed(2)}%` : undefined,
+      rate: visitors != null && visitors > 0 ? `${((summary.totalLeads / visitors) * 100).toFixed(2)}%` : undefined,
     },
     {
       label: "Продажи",
       value: sales,
-      rate: summary.totalLeads > 0 ? `${((sales / summary.totalLeads) * 100).toFixed(2)}%` : undefined,
+      rate: sales != null && summary.totalLeads > 0 ? `${((sales / summary.totalLeads) * 100).toFixed(2)}%` : undefined,
     },
     {
       label: "Выручка",
       value: summary.totalRevenue,
       isCurrency: true,
-      rate: sales > 0 ? `${Math.round(summary.totalRevenue / sales).toLocaleString("ru-RU")} ₽` : undefined,
+      rate: sales != null && sales > 0 ? `${Math.round(summary.totalRevenue / sales).toLocaleString("ru-RU")} ₽` : undefined,
     },
   ]
 }

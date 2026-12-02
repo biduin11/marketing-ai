@@ -192,6 +192,7 @@ export function AnalyticsView({
       "cpl",
     ] as const
     const result: Record<string, number> = {}
+    if (!current.length || !previous.length) return result
     for (const k of keys) {
       result[k] = computeDelta(
         summary[k as keyof typeof summary] as number,
@@ -205,19 +206,19 @@ export function AnalyticsView({
       ? (prevSummary.totalClicks / prevSummary.totalImpressions) * 100
       : 0
     result["ctr"] = computeDelta(currCtr, prevCtr)
-    const currSales = Math.round(summary.totalLeads * 0.278)
-    const prevSales = Math.round(prevSummary.totalLeads * 0.278)
-    result["sales"] = computeDelta(currSales, prevSales)
+    const currSales = summary.totalSales
+    const prevSales = prevSummary.totalSales
+    if (currSales != null && prevSales != null && prevSales > 0) result["sales"] = computeDelta(currSales, prevSales)
     return result
-  }, [summary, prevSummary])
+  }, [summary, prevSummary, current.length, previous.length])
 
-  const totalSales = Math.round(summary.totalLeads * 0.278)
+  const totalSales = summary.totalSales
   const convRate =
-    summary.totalImpressions > 0
-      ? `${((totalSales / summary.totalImpressions) * 100).toFixed(2)}%`
+    totalSales != null && summary.totalLeads > 0
+      ? `${((totalSales / summary.totalLeads) * 100).toFixed(2)}%`
       : "—"
   const avgCheckLabel =
-    totalSales > 0
+    totalSales != null && totalSales > 0
       ? `${Math.round(summary.totalRevenue / totalSales).toLocaleString("ru-RU")} ₽`
       : "—"
 

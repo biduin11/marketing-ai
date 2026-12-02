@@ -6,7 +6,8 @@ interface AnalyticsFunnelProps {
   avgCheck: string
 }
 
-function fmtVal(v: number, isCurrency?: boolean): string {
+function fmtVal(v: number | null, isCurrency?: boolean): string {
+  if (v == null) return "—"
   if (isCurrency) {
     return `${v.toLocaleString("ru-RU", { maximumFractionDigits: 0 })} ₽`
   }
