@@ -24,7 +24,7 @@ export async function canCreateProject(userId: string): Promise<GateResult> {
   if (count >= limits.maxProjects) {
     return {
       allowed: false,
-      reason: `На плане Free доступен 1 проект с неограниченными AI-генерациями. Перейдите на Pro чтобы вести несколько проектов или клиентов.`,
+      reason: `Достигнут лимит проектов вашего тарифа. Выберите подходящий тариф.`,
       plan: planName,
     }
   }

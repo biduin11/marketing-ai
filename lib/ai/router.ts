@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { trackAiAttempt } from "@/lib/ai/usage-context"
+import { trackAiAttempt, AiQuotaError } from "@/lib/ai/usage-context"
 import { z } from "zod"
 import { resolveTaskConfig, type AITask, type AIProvider, type PlanName } from "@/lib/ai/models"
 import { generateStructuredWithAnthropic } from "@/lib/ai/generate-with-anthropic"
@@ -13,8 +13,8 @@ export type { AIProvider }
 interface RouterRequest<T extends z.ZodType> {
   task: AITask
   plan: PlanName
-  userId?: string
-  projectId?: string
+  userId: string
+  projectId: string
   system: string
   prompt: string
   schema: T
@@ -142,6 +142,7 @@ export async function routeAI<T extends z.ZodType>(
       executionTime,
     }
   } catch (error) {
+    if (error instanceof AiQuotaError) throw error
     const { fallbackEligible, reason } = classifyError(error)
     const executionTime = Date.now() - start
 

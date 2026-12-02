@@ -1,10 +1,12 @@
 import { AsyncLocalStorage } from "node:async_hooks"
 import { prisma } from "@/lib/prisma"
+import { PLAN_LIMITS, getEffectivePlan } from "@/lib/config/plans"
+import { countMonthlyGenerations } from "@/lib/services/usage.service"
 
 interface Attempt {
   requestId: string
-  userId?: string
-  projectId?: string
+  userId: string
+  projectId: string
   task: string
   plan: string
   provider: string
@@ -46,10 +48,31 @@ export function estimateCostUsd(provider: string, model: string, input?: number,
   } catch { return null }
 }
 
+export class AiQuotaError extends Error {}
+
 export async function trackAiAttempt<T>(attempt: Attempt, run: () => Promise<T>): Promise<T> {
   const started = Date.now()
   // Fail before dispatch if the attempt cannot be recorded.
-  const row = await prisma.aiUsageAttempt.create({ data: attempt })
+  const row = await prisma.$transaction(async tx => {
+    const locked = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "User" WHERE id = ${attempt.userId} FOR UPDATE`
+    if (!locked.length) throw new AiQuotaError("Пользователь не найден")
+    const user = await tx.user.findUniqueOrThrow({ where: { id: attempt.userId } })
+    const plan = getEffectivePlan(user.plan, user.planExpiresAt)
+    if (plan !== attempt.plan) throw new AiQuotaError("Тариф изменился. Повторите запрос.")
+    const project = await tx.project.findFirst({ where: { id: attempt.projectId, userId: attempt.userId }, select: { id: true } })
+    if (!project) throw new AiQuotaError("Нет доступа к проекту")
+    if (!attempt.isFallback) {
+      const limit = PLAN_LIMITS[plan].maxGenerationsPerMonth
+      if (Number.isFinite(limit) && await countMonthlyGenerations(tx, user.id) >= limit) {
+        throw new AiQuotaError("Лимит генераций исчерпан")
+      }
+    } else {
+      const primary = await tx.aiUsageAttempt.findFirst({ where: { requestId: attempt.requestId, userId: user.id, projectId: project.id, isFallback: false, status: "ERROR" } })
+      const existing = await tx.aiUsageAttempt.findFirst({ where: { requestId: attempt.requestId, isFallback: true } })
+      if (!primary || existing) throw new AiQuotaError("Повторная попытка недоступна")
+    }
+    return tx.aiUsageAttempt.create({ data: attempt })
+  }, { isolationLevel: "ReadCommitted", timeout: 15000 })
   const state: Usage = {}
   let status = "ERROR"
   try {
