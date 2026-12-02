@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { anthropic, getDeepSeekClient } from "@/lib/ai/client"
+import { getAnthropicClient, getDeepSeekClient } from "@/lib/ai/client"
 import { getGeminiClient } from "@/lib/ai/gemini-client"
 import { zodJsonSchemaToGeminiSchema } from "@/lib/ai/zod-to-gemini-schema"
 
@@ -48,7 +48,7 @@ export async function generateAI(options: GenerateOptions): Promise<string> {
         ? [{ type: "web_search_20250305" as const, name: "web_search" as const }]
         : undefined
 
-      const response = await anthropic.messages.create({
+      const response = await getAnthropicClient().messages.create({
         model,
         max_tokens: maxTokens,
         system,

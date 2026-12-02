@@ -5,7 +5,7 @@ import { z } from "zod"
 import { generateStructuredWithAnthropic } from "../lib/ai/generate-with-anthropic"
 import { tavilyMultiSearch } from "../lib/services/tavily.service"
 
-vi.mock("@/lib/ai/client", () => ({ anthropic: undefined }))
+vi.mock("@/lib/ai/client", () => ({ getAnthropicClient: () => { throw new Error("Unexpected default client") } }))
 // Transport tests exercise the real SDK, not the database-backed quota ledger.
 vi.mock("@/lib/ai/usage-context", () => ({ captureProviderUsage: vi.fn() }))
 

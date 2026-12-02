@@ -1,6 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk"
 import OpenAI from "openai"
-import { env } from "@/env.mjs"
 
 const globalForAnthropic = globalThis as unknown as {
   anthropic: Anthropic | undefined
@@ -16,15 +15,19 @@ const globalForAnthropic = globalThis as unknown as {
  * COMPETITORS/REPUTATION/MARKET runs separately via Tavily
  * (lib/services/tavily.service.ts) and is embedded as prompt text instead.
  */
-export const anthropic =
-  globalForAnthropic.anthropic ??
-  new Anthropic({
-    apiKey: env.ANTHROPIC_API_KEY ?? "",
+// Optional provider credentials are checked only when that provider is used.
+let anthropicClient: Anthropic | undefined
+
+export function getAnthropicClient(): Anthropic {
+  const apiKey = process.env.ANTHROPIC_API_KEY?.trim()
+  if (!apiKey) throw new Error("ANTHROPIC_API_KEY is not set")
+  anthropicClient ??= globalForAnthropic.anthropic ?? new Anthropic({
+    apiKey,
     baseURL: process.env.ANTHROPIC_BASE_URL || undefined,
   })
-
-if (process.env.NODE_ENV !== "production")
-  globalForAnthropic.anthropic = anthropic
+  if (process.env.NODE_ENV !== "production") globalForAnthropic.anthropic = anthropicClient
+  return anthropicClient
+}
 
 /** Model used for all DeepSeek-backed generations (deepseek-chat/V3 — not reasoner, see generate-with-deepseek.ts). */
 export const DEEPSEEK_MODEL = "deepseek-chat"

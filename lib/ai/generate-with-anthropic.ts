@@ -1,7 +1,7 @@
 import { captureProviderUsage } from "@/lib/ai/usage-context"
 import { z } from "zod"
 import type Anthropic from "@anthropic-ai/sdk"
-import { anthropic } from "@/lib/ai/client"
+import { getAnthropicClient } from "@/lib/ai/client"
 
 function schemaValidationError(error: z.ZodError): Error {
   const issue = error.issues[0]
@@ -33,7 +33,7 @@ export async function generateStructuredWithAnthropic<T extends z.ZodType>({
   schema,
   model,
   maxTokens = 16000,
-  client = anthropic,
+  client,
 }: GenerateStructuredWithAnthropicArgs<T>): Promise<{ data: z.infer<T>; model: string }> {
   const inputSchema = z.toJSONSchema(schema, {
     target: "draft-7",
@@ -47,7 +47,7 @@ export async function generateStructuredWithAnthropic<T extends z.ZodType>({
   }
 
   const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS)
-  const response = await client.messages.create(
+  const response = await (client ?? getAnthropicClient()).messages.create(
     {
       model,
       max_tokens: maxTokens,
@@ -62,7 +62,7 @@ export async function generateStructuredWithAnthropic<T extends z.ZodType>({
     throw error
   })
 
-  captureProviderUsage(response.model ?? model, response.usage.input_tokens, response.usage.output_tokens, (response.usage.cache_creation_input_tokens ?? 0) + (response.usage.cache_read_input_tokens ?? 0))
+  captureProviderUsage(response.model ?? model, response.usage?.input_tokens, response.usage?.output_tokens, (response.usage?.cache_creation_input_tokens ?? 0) + (response.usage?.cache_read_input_tokens ?? 0))
   const toolUse = response.content.find((block) => block.type === "tool_use")
   if (!toolUse || toolUse.type !== "tool_use") {
     throw new Error("AI не вернул структурированный ответ")
