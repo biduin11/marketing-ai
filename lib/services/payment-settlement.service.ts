@@ -39,5 +39,5 @@ export async function settlePayment(real: YookassaPayment): Promise<{ status: Se
     })
     await tx.payment.update({ where: { id: payment.id }, data: { expiresAt } })
     return { status: "settled" }
-  })
+  }, { isolationLevel: "ReadCommitted", maxWait: 15000, timeout: 30000 })
 }

@@ -12,6 +12,8 @@ function createPrismaClient() {
   const adapter = new PrismaPg({ connectionString })
   return new PrismaClient({
     adapter,
+    // Neon connections may need a fresh TLS handshake when requests arrive concurrently.
+    transactionOptions: { maxWait: 15000, timeout: 30000 },
     log:
       process.env.NODE_ENV === "development"
         ? ["error", "warn"]

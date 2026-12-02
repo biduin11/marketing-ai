@@ -23,7 +23,10 @@ beforeAll(async () => {
   if (!url || process.env.RUN_STAGING_INTEGRATION !== "1") throw new Error("Explicit staging opt-in and STAGING_DATABASE_URL are required")
   const parsed = new URL(url)
   if (parsed.hostname !== expectedHost && parsed.hostname !== expectedHost.replace(".c-", "-pooler.c-")) throw new Error("Refusing non-staging database hostname")
-  vi.stubEnv("DATABASE_URL", url)
+  // Preserve strict TLS verification and avoid a future pg SSL semantics change.
+  parsed.searchParams.set("sslmode", "verify-full")
+  parsed.searchParams.delete("uselibpqcompat")
+  vi.stubEnv("DATABASE_URL", parsed.toString())
   vi.stubEnv("AUTH_SECRET", secret)
   vi.stubEnv("VERCEL", "0")
   const { prisma } = await import("@/lib/prisma")
@@ -47,7 +50,7 @@ afterAll(async () => {
         await tx.aiUsageAttempt.deleteMany({ where: { userId: { in: userIds } } })
         await tx.user.deleteMany({ where: { id: { in: userIds } } })
         for (const key of rateKeys) await tx.$executeRaw`DELETE FROM "AuthRateLimit" WHERE "key" = ${key}`
-      })
+      }, { maxWait: 30000, timeout: 60000 })
     }
   } finally {
     await db?.$disconnect()
@@ -76,6 +79,10 @@ describe("staging database integration", () => {
     const results = await Promise.allSettled([track(attempt(user.id, project.id, plan), run), track(attempt(user.id, project.id, plan), run)])
     expect(results.filter(r => r.status === "fulfilled")).toHaveLength(1)
     const failure = results.find(r => r.status === "rejected")
+    if (failure?.status === "rejected" && !(failure.reason instanceof quotaError)) {
+      // Preserve the actual Prisma diagnostic rather than an opaque assertion.
+      throw failure.reason
+    }
     expect(failure?.status === "rejected" && failure.reason).toBeInstanceOf(quotaError)
     expect(run).toHaveBeenCalledTimes(limit)
     expect(await count(db, user.id)).toBe(limit)
@@ -120,7 +127,10 @@ describe("staging database integration", () => {
     await db.payment.create({ data: { userId: user.id, yookassaId: id, plan: "PRO", amount: 179900 } })
     const remote = { id, status: "succeeded" as const, metadata: { userId: user.id, plan: "PRO" }, amount: { value: "1799.00", currency: "RUB" } }
     expect((await settle({ ...remote, amount: { value: "1.00", currency: "RUB" } })).status).toBe("mismatch")
-    const results = await Promise.all([settle(remote), settle(remote)])
+    const outcomes = await Promise.allSettled([settle(remote), settle(remote)])
+    const rejected = outcomes.find(r => r.status === "rejected")
+    if (rejected?.status === "rejected") throw rejected.reason
+    const results = outcomes.flatMap(r => r.status === "fulfilled" ? [r.value] : [])
     expect(results.map(r => r.status).sort()).toEqual(["already_settled", "settled"])
     expect((await db.user.findUniqueOrThrow({ where: { id: user.id } })).planExpiresAt?.getTime()).toBe(expiry.getTime() + 30 * 86400000)
   })

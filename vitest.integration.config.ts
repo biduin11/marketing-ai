@@ -3,5 +3,5 @@ import { defineConfig } from "vitest/config"
 
 export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL(".", import.meta.url)) } },
-  test: { environment: "node", include: ["integration/**/*.test.ts"], testTimeout: 120000, hookTimeout: 120000, fileParallelism: false },
+  test: { environment: "node", include: ["integration/**/*.test.ts"], testTimeout: 240000, hookTimeout: 120000, fileParallelism: false },
 })

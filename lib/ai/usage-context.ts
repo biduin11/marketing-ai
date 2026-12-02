@@ -72,7 +72,7 @@ export async function trackAiAttempt<T>(attempt: Attempt, run: () => Promise<T>)
       if (!primary || existing) throw new AiQuotaError("Повторная попытка недоступна")
     }
     return tx.aiUsageAttempt.create({ data: attempt })
-  }, { isolationLevel: "ReadCommitted", timeout: 15000 })
+  }, { isolationLevel: "ReadCommitted", maxWait: 15000, timeout: 30000 })
   const state: Usage = {}
   let status = "ERROR"
   try {
