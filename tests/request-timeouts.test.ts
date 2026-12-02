@@ -6,6 +6,8 @@ import { generateStructuredWithAnthropic } from "../lib/ai/generate-with-anthrop
 import { tavilyMultiSearch } from "../lib/services/tavily.service"
 
 vi.mock("@/lib/ai/client", () => ({ anthropic: undefined }))
+// Transport tests exercise the real SDK, not the database-backed quota ledger.
+vi.mock("@/lib/ai/usage-context", () => ({ captureProviderUsage: vi.fn() }))
 
 afterEach(() => {
   vi.restoreAllMocks()
