@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma"
 import { getAppUrl } from "@/lib/yookassa"
 import { createYookassaPayment, getYookassaPayment } from "@/lib/services/yookassa.service"
 import { PLAN_LIMITS, type PlanName } from "@/lib/config/plans"
+import { settlePayment } from "@/lib/services/payment-settlement.service"
 
 type CreatePaymentResult =
   | { success: true; confirmationUrl: string }
@@ -20,6 +21,7 @@ export async function createPayment(plan: "PRO" | "MAX"): Promise<CreatePaymentR
     return { success: false, error: "Нет доступа" }
   }
 
+  if (plan !== "PRO" && plan !== "MAX") return { success: false, error: "Недопустимый тариф" }
   const amount = PLAN_LIMITS[plan].price
 
   try {
@@ -71,20 +73,10 @@ export async function checkPaymentStatus(): Promise<CheckPaymentStatusResult> {
   const ykPayment = await getYookassaPayment(payment.yookassaId)
 
   if (ykPayment.status === "succeeded") {
-    const expiresAt = new Date()
-    expiresAt.setDate(expiresAt.getDate() + 30)
-
-    await prisma.$transaction([
-      prisma.payment.update({
-        where: { id: payment.id },
-        data: { status: "SUCCEEDED", paidAt: new Date(), expiresAt },
-      }),
-      prisma.user.update({
-        where: { id: payment.userId },
-        data: { plan: payment.plan, planExpiresAt: expiresAt },
-      }),
-    ])
-
+    const result = await settlePayment(ykPayment)
+    if (result.status !== "settled" && result.status !== "already_settled") {
+      return { success: false, status: result.status }
+    }
     return { success: true, status: "succeeded", plan: payment.plan as PlanName }
   }
 

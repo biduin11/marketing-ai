@@ -1,48 +1,30 @@
 import { NextResponse } from "next/server"
-import { prisma } from "@/lib/prisma"
 import { getYookassaPayment } from "@/lib/services/yookassa.service"
-import type { Plan } from "@prisma/client"
+import { settlePayment } from "@/lib/services/payment-settlement.service"
 
 export const runtime = "nodejs"
 
 export async function POST(request: Request): Promise<NextResponse> {
-  const body = await request.json()
-
-  if (body.event !== "payment.succeeded") {
-    return NextResponse.json({ ok: true })
+  const body = await request.json().catch(() => null)
+  if (!body || typeof body !== "object") {
+    return NextResponse.json({ error: "Invalid body" }, { status: 400 })
   }
+  if (body.event !== "payment.succeeded") return NextResponse.json({ ok: true })
 
   const paymentId = body.object?.id
-  if (!paymentId) {
-    return NextResponse.json({ error: "Missing payment id" }, { status: 400 })
+  if (typeof paymentId !== "string" || !/^[a-zA-Z0-9-]{1,128}$/.test(paymentId)) {
+    return NextResponse.json({ error: "Invalid payment id" }, { status: 400 })
   }
-
-  // Не доверяем телу запроса (ЮКасса не подписывает вебхуки) — перезапрашиваем
-  // статус платежа напрямую у ЮКассы по id.
   const realPayment = await getYookassaPayment(paymentId)
-
-  if (realPayment.status !== "succeeded") {
-    return NextResponse.json({ ok: true })
+  if (realPayment.id !== paymentId) {
+    return NextResponse.json({ error: "Payment mismatch" }, { status: 400 })
   }
-
-  const { userId, plan } = realPayment.metadata ?? {}
-  if (!userId || !plan) {
-    return NextResponse.json({ error: "Missing metadata" }, { status: 400 })
+  const result = await settlePayment(realPayment)
+  if (result.status === "unknown_payment") {
+    return NextResponse.json({ error: "Unknown payment" }, { status: 503 })
   }
-
-  const expiresAt = new Date()
-  expiresAt.setDate(expiresAt.getDate() + 30)
-
-  await prisma.$transaction([
-    prisma.payment.updateMany({
-      where: { yookassaId: paymentId },
-      data: { status: "SUCCEEDED", paidAt: new Date(), expiresAt },
-    }),
-    prisma.user.update({
-      where: { id: userId },
-      data: { plan: plan as Plan, planExpiresAt: expiresAt },
-    }),
-  ])
-
+  if (result.status === "mismatch") {
+    return NextResponse.json({ error: "Payment mismatch" }, { status: 400 })
+  }
   return NextResponse.json({ ok: true })
 }

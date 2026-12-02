@@ -5,6 +5,7 @@ const YOOKASSA_API = "https://api.yookassa.ru/v3"
 export interface YookassaPayment {
   id: string
   status: "pending" | "waiting_for_capture" | "succeeded" | "canceled"
+  amount?: { value: string; currency: string }
   metadata?: { userId?: string; plan?: string }
   confirmation?: { confirmation_url?: string }
 }
@@ -56,7 +57,7 @@ export async function createYookassaPayment({
 }
 
 export async function getYookassaPayment(paymentId: string): Promise<YookassaPayment> {
-  const response = await fetch(`${YOOKASSA_API}/payments/${paymentId}`, {
+  const response = await fetch(`${YOOKASSA_API}/payments/${encodeURIComponent(paymentId)}`, {
     headers: {
       Authorization: getYookassaAuthHeader(),
     },
