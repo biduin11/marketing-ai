@@ -1,0 +1,39 @@
+name: Stabilization checks
+on:
+  push:
+    branches: [marketing-os-stabilization]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+      SKIP_ENV_VALIDATION: "1"
+      DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
+      AUTH_SECRET: ci-placeholder-not-a-production-secret
+      ANTHROPIC_API_KEY: ci-placeholder
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Prisma schema
+        run: npx prisma validate
+      - name: Lint
+        run: npm run lint
+        if: ${{ !cancelled() }}
+      - name: TypeScript
+        run: npx tsc --noEmit
+        if: ${{ !cancelled() }}
+      - name: Unit tests
+        run: npm test
+        if: ${{ !cancelled() }}
+      - name: Production build (no deployment)
+        run: npm run build
+        if: ${{ !cancelled() }}
