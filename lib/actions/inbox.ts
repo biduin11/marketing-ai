@@ -3,7 +3,7 @@
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { z } from "zod"
-import type { SignalType, SignalPriority } from "@prisma/client"
+import { SignalType, SignalPriority } from "@prisma/client"
 
 export type InboxSignalRow = {
   id: string
@@ -44,7 +44,7 @@ export async function countUnreadSignals(projectId: string): Promise<number> {
   if (!session?.user?.id) return 0
 
   return prisma.inboxSignal.count({
-    where: { projectId, read: false },
+    where: { projectId, read: false, project: { userId: session.user.id } },
   })
 }
 
@@ -82,6 +82,7 @@ export async function markAllSignalsRead(projectId: string): Promise<void> {
   })
 }
 
+// Public server action is ownership-scoped; scheduled jobs use the internal service.
 export async function createSignal(params: {
   projectId: string
   type: SignalType
@@ -91,6 +92,12 @@ export async function createSignal(params: {
   action?: string
   actionHref?: string
 }): Promise<void> {
+  const session = await auth()
+  if (!session?.user?.id) return
+  const parsed = z.object({ projectId: z.string().min(1), type: z.enum(SignalType), priority: z.enum(SignalPriority), title: z.string().min(1).max(300), body: z.string().max(4000), action: z.string().max(200).optional(), actionHref: z.string().max(200).regex(/^\/(?!\/)[a-zA-Z0-9/_-]*$/).optional() }).safeParse(params)
+  if (!parsed.success) return
+  const project = await prisma.project.findFirst({ where: { id: params.projectId, userId: session.user.id }, select: { id: true } })
+  if (!project) return
   await prisma.inboxSignal.create({
     data: {
       projectId: params.projectId,

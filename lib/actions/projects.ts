@@ -7,6 +7,7 @@ import { createProjectSchema, updateProjectSchema } from "@/lib/validations/proj
 import type { CreateProjectInput, UpdateProjectInput } from "@/lib/validations/project"
 import type { Prisma } from "@prisma/client"
 import { canCreateProject } from "@/lib/gates"
+import { PLAN_LIMITS, getEffectivePlan } from "@/lib/config/plans"
 
 export type ProjectListItem = Prisma.ProjectGetPayload<{
   select: {
@@ -42,10 +43,17 @@ export async function createProject(
 
   const { name, niche, website, goals, budget, competitors } = parsed.data
 
+  const userId = session.user.id
   try {
-    const project = await prisma.project.create({
+    const project = await prisma.$transaction(async tx => {
+      const locked = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`
+      if (!locked.length) return null
+      const user = await tx.user.findUniqueOrThrow({ where: { id: userId } })
+      const limit = PLAN_LIMITS[getEffectivePlan(user.plan, user.planExpiresAt)].maxProjects
+      if (Number.isFinite(limit) && await tx.project.count({ where: { userId } }) >= limit) return null
+      return tx.project.create({
       data: {
-        userId: session.user.id,
+        userId,
         name,
         niche: niche ?? null,
         website: website || null,
@@ -53,7 +61,9 @@ export async function createProject(
         budget: budget ?? null,
         competitors: competitors ?? [],
       },
-    })
+      })
+    }, { isolationLevel: "ReadCommitted", timeout: 15000 })
+    if (!project) return { success: false, error: "Лимит проектов исчерпан" }
 
     revalidatePath("/", "layout")
     return { success: true, data: { id: project.id, name: project.name } }

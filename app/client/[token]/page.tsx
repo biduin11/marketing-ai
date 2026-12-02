@@ -2,8 +2,12 @@ import type { Metadata } from "next"
 import { getProjectByToken } from "@/lib/actions/clientAccess"
 import { ClientDashboard } from "@/components/client/client-dashboard"
 
+export const dynamic = "force-dynamic"
+
 export const metadata: Metadata = {
   title: "Дашборд проекта",
+  robots: { index: false, follow: false },
+  referrer: "no-referrer",
 }
 
 export default async function ClientPage({

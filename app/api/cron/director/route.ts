@@ -4,7 +4,7 @@ import { generateDirectorAnalysis } from "@/lib/services/director.service"
 import { getEffectivePlan } from "@/lib/config/plans"
 import type { Metric } from "@prisma/client"
 import { directorAnalysisSchema } from "@/lib/ai/schemas/directorAnalysis"
-import { createSignal } from "@/lib/actions/inbox"
+import { createInternalSignal as createSignal } from "@/lib/services/inbox.service"
 import {
   computeSummary,
   computeChannelBreakdown,
