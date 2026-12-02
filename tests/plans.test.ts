@@ -28,9 +28,9 @@ describe("plan configuration", () => {
     ).toBe("PRO")
   })
 
-  it("reduces finite monthly generation quotas by three, rounding down", () => {
+  it("enforces configured finite monthly generation quotas", () => {
     expect(PLAN_LIMITS.FREE.maxGenerationsPerMonth).toBe(5)
-    expect(PLAN_LIMITS.PRO.maxGenerationsPerMonth).toBe(33)
+    expect(PLAN_LIMITS.PRO.maxGenerationsPerMonth).toBe(30)
   })
 
   it("preserves unlimited MAX limits", () => {

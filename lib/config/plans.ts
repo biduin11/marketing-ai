@@ -16,7 +16,7 @@ export const PLAN_LIMITS: Record<PlanName, PlanLimits> = {
   },
   PRO: {
     maxProjects: 10,
-    maxGenerationsPerMonth: 33,
+    maxGenerationsPerMonth: 30,
     webSearch: true,
     price: 1799,
   },
