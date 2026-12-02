@@ -22,15 +22,14 @@ interface Insight {
 function generateInsights(summary: MetricSummary, channels: ChannelMetrics[]): Insight[] {
   const insights: Insight[] = []
 
-  // ROMI analysis
-  if (summary.romi > 500) {
-    insights.push({ type: "success", title: "Отличная окупаемость рекламы", body: `ROMI ${fmt(summary.romi)}% значительно превышает среднерыночный показатель. Масштабируйте успешные каналы.`, metric: `ROMI ${fmt(summary.romi)}%` })
-  } else if (summary.romi > 100) {
-    insights.push({ type: "info", title: "ROMI выше среднего", body: `ROMI ${fmt(summary.romi)}% — реклама прибыльна. Есть возможности для оптимизации и роста.`, metric: `ROMI ${fmt(summary.romi)}%` })
-  } else if (summary.romi > 0) {
-    insights.push({ type: "warning", title: "Низкий ROMI — требует внимания", body: `ROMI ${fmt(summary.romi)}% указывает на недостаточную эффективность. Проверьте конверсию посадочных страниц и офферы.`, metric: `ROMI ${fmt(summary.romi)}%` })
+  const romi = summary.finance.romi
+  if (romi == null) {
+    insights.push({ type: "info", title: "ROMI недоступен", body: "Добавьте валовую прибыль до маркетинговых расходов и проверьте полноту затрат." })
   } else {
-    insights.push({ type: "danger", title: "Рекламные расходы убыточны", body: "Текущие затраты превышают полученную выручку. Необходима срочная оптимизация или пауза убыточных каналов.", metric: `ROMI ${fmt(summary.romi)}%` })
+    insights.push({ type: romi < 0 ? "warning" : romi > 0 ? "success" : "info",
+      title: romi < 0 ? "Маркетинговые расходы не покрыты" : romi > 0 ? "Положительный ROMI" : "ROMI равен нулю",
+      body: "Оценка относится к учтённым маркетинговым расходам и валовой прибыли, а не к чистой прибыли бизнеса.",
+      metric: `ROMI ${fmt(romi)}%` })
   }
 
   // CPL analysis
@@ -45,15 +44,15 @@ function generateInsights(summary: MetricSummary, channels: ChannelMetrics[]): I
   }
 
   // Best channel
-  const best = [...channels].sort((a, b) => b.romi - a.romi)[0]
-  if (best) {
-    insights.push({ type: "success", title: `«${best.channel}» — лучший канал`, body: `ROMI ${fmt(best.romi)}% — самая высокая окупаемость среди всех каналов. Рекомендуем увеличить бюджет на 20-30%.`, metric: `ROMI ${fmt(best.romi)}%` })
+  const best = channels.filter(c => c.finance.romi != null).sort((a, b) => (b.finance.romi ?? 0) - (a.finance.romi ?? 0))[0]
+  if (best && best.finance.romi != null && best.finance.romi > 0) {
+    insights.push({ type: "success", title: `«${best.channel}» — лучший канал`, body: `ROMI ${fmt(best.finance.romi)}% — наибольший ROMI среди каналов с известными данными. Проверьте качество атрибуции и возможность теста бюджета.`, metric: `ROMI ${fmt(best.finance.romi)}%` })
   }
 
   // Worst channel
-  const worst = channels.filter((c) => c.romi < 0)[0]
-  if (worst) {
-    insights.push({ type: "danger", title: `«${worst.channel}» убыточен`, body: `ROMI ${fmt(worst.romi)}% — канал приносит убытки. Рассмотрите паузу или полный пересмотр стратегии по этому каналу.`, metric: `ROMI ${fmt(worst.romi)}%` })
+  const worst = channels.find(c => c.finance.romi != null && c.finance.romi < 0)
+  if (worst && worst.finance.romi != null) {
+    insights.push({ type: "danger", title: `«${worst.channel}» убыточен`, body: `ROMI ${fmt(worst.finance.romi)}% — учтённая валовая прибыль не покрывает маркетинговые расходы. Проверьте данные и экономику канала.`, metric: `ROMI ${fmt(worst.finance.romi)}%` })
   }
 
   // Channel diversification
@@ -80,17 +79,17 @@ interface Recommendation {
   effort: string
 }
 
-function generateRecommendations(summary: MetricSummary, channels: ChannelMetrics[]): Recommendation[] {
+function generateRecommendations(channels: ChannelMetrics[]): Recommendation[] {
   const recs: Recommendation[] = []
-  const best = [...channels].sort((a, b) => b.romi - a.romi)[0]
+  const best = channels.filter(c => c.finance.romi != null).sort((a, b) => (b.finance.romi ?? 0) - (a.finance.romi ?? 0))[0]
   const worst = [...channels].filter((c) => c.leads > 0).sort((a, b) => b.cpl - a.cpl)[0]
   const lowCtr = channels.find((c) => c.ctr > 0 && c.ctr < 1.5)
 
-  if (best) recs.push({ priority: "high", action: `Увеличить бюджет канала «${best.channel}» на 25%`, expected: `+${Math.round(best.leads * 0.25)} лидов/мес`, effort: "Низкие" })
-  if (worst && worst.cpl > 0) recs.push({ priority: "high", action: `Снизить CPL в «${worst.channel}» через A/B-тест объявлений`, expected: `-${Math.round(worst.cpl * 0.2)} ₽ CPL`, effort: "Средние" })
-  if (lowCtr) recs.push({ priority: "medium", action: `Обновить креативы в «${lowCtr.channel}» — CTR ${lowCtr.ctr.toFixed(2)}%`, expected: "CTR +0.5–1%", effort: "Средние" })
-  if (channels.length < 4) recs.push({ priority: "medium", action: "Добавить новый канал для диверсификации", expected: "+15–20% охвата", effort: "Высокие" })
-  recs.push({ priority: "low", action: "Настроить автоматические отчёты по недельным метрикам", expected: "Экономия 2ч/нед", effort: "Низкие" })
+  if (best && best.finance.romi != null && best.finance.romi > 0) recs.push({ priority: "high", action: `Проверить масштабирование канала «${best.channel}» контролируемым тестом`, expected: "Оценить изменение ROMI и CAC", effort: "Средние" })
+  if (worst && worst.cpl > 0) recs.push({ priority: "high", action: `Снизить CPL в «${worst.channel}» через A/B-тест объявлений`, expected: "Проверить снижение CPL", effort: "Средние" })
+  if (lowCtr) recs.push({ priority: "medium", action: `Обновить креативы в «${lowCtr.channel}» — CTR ${lowCtr.ctr.toFixed(2)}%`, expected: "Проверить рост CTR", effort: "Средние" })
+  if (channels.length < 4) recs.push({ priority: "medium", action: "Добавить новый канал для диверсификации", expected: "Проверить дополнительный охват", effort: "Высокие" })
+  recs.push({ priority: "low", action: "Настроить автоматические отчёты по недельным метрикам", expected: "Сократить ручную работу", effort: "Низкие" })
   return recs.slice(0, 4)
 }
 
@@ -109,7 +108,7 @@ const PRIORITY_CFG = {
 
 export function AiInsightsTab({ summary, channels, healthScore }: AiInsightsTabProps) {
   const insights = generateInsights(summary, channels)
-  const recommendations = generateRecommendations(summary, channels)
+  const recommendations = generateRecommendations(channels)
 
   const scoreColor = healthScore >= 70 ? "#16a34a" : healthScore >= 40 ? "#d97706" : "#dc2626"
   const scoreLabel = healthScore >= 70 ? "Отлично" : healthScore >= 40 ? "Требует внимания" : "Критично"
@@ -135,7 +134,7 @@ export function AiInsightsTab({ summary, channels, healthScore }: AiInsightsTabP
             <Sparkles className="size-4 text-foreground" />
             <p className="text-sm font-medium text-foreground">Здоровье маркетинга</p>
           </div>
-          <p className="mb-5 text-xs text-muted-foreground">Интегральная оценка эффективности</p>
+          <p className="mb-5 text-xs text-muted-foreground">Условная оценка по доступным данным</p>
 
           <div className="flex flex-col items-center">
             <svg width={128} height={90} viewBox="0 0 128 90">
@@ -152,15 +151,15 @@ export function AiInsightsTab({ summary, channels, healthScore }: AiInsightsTabP
 
           <div className="mt-4 space-y-2">
             {[
-              { label: "ROMI", ok: summary.romi > 200 },
+              { label: "ROMI", ok: summary.finance.romi == null ? null : summary.finance.romi > 0 },
               { label: "Диверсификация", ok: channels.length >= 3 },
               { label: "Объём лидов", ok: summary.totalLeads >= 50 },
               { label: "Стоимость лида", ok: summary.cpl > 0 && summary.cpl < 1000 },
             ].map(({ label, ok }) => (
               <div key={label} className="flex items-center gap-2">
-                <span className={cn("size-2 shrink-0 rounded-full", ok ? "bg-success" : "bg-danger")} />
+                <span className={cn("size-2 shrink-0 rounded-full", ok == null ? "bg-muted-foreground" : ok ? "bg-success" : "bg-danger")} />
                 <span className="text-xs text-muted-foreground">{label}</span>
-                <span className={cn("ml-auto text-xs font-medium", ok ? "text-success" : "text-danger")}>{ok ? "OK" : "Внимание"}</span>
+                <span className={cn("ml-auto text-xs font-medium", ok == null ? "text-muted-foreground" : ok ? "text-success" : "text-danger")}>{ok == null ? "Нет данных" : ok ? "OK" : "Внимание"}</span>
               </div>
             ))}
           </div>

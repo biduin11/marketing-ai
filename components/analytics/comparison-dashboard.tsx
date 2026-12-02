@@ -37,7 +37,7 @@ const METRIC_DEFS: MetricDef[] = [
   { label: "Расходы", key: "spend", suffix: " ₽", invertDelta: true },
   { label: "Выручка", key: "revenue", suffix: " ₽" },
   { label: "Лиды", key: "leads", suffix: "" },
-  { label: "ROI", key: "roi", suffix: "%" },
+  { label: "ROMI", key: "roi", suffix: "%" },
   { label: "CAC", key: "cac", suffix: " ₽", invertDelta: true },
   { label: "CPL", key: "cpl", suffix: " ₽", invertDelta: true },
   { label: "Клики", key: "clicks", suffix: "" },
@@ -68,8 +68,8 @@ export function ComparisonDashboard({ projectId, metrics }: ComparisonDashboardP
       spend: currentSummary.totalSpend,
       revenue: currentSummary.totalRevenue,
       leads: currentSummary.totalLeads,
-      roi: Math.round(currentSummary.roi),
-      cac: Math.round(currentSummary.cac),
+      roi: currentSummary.finance.romi,
+      cac: currentSummary.finance.cac,
       cpl: Math.round(currentSummary.cpl),
       clicks: currentSummary.totalClicks,
       impressions: currentSummary.totalImpressions,
@@ -82,8 +82,8 @@ export function ComparisonDashboard({ projectId, metrics }: ComparisonDashboardP
       spend: previousSummary.totalSpend,
       revenue: previousSummary.totalRevenue,
       leads: previousSummary.totalLeads,
-      roi: Math.round(previousSummary.roi),
-      cac: Math.round(previousSummary.cac),
+      roi: previousSummary.finance.romi,
+      cac: previousSummary.finance.cac,
       cpl: Math.round(previousSummary.cpl),
       clicks: previousSummary.totalClicks,
       impressions: previousSummary.totalImpressions,
@@ -97,7 +97,7 @@ export function ComparisonDashboard({ projectId, metrics }: ComparisonDashboardP
     return computeChannelComparison(currentChannels, previousChannels)
   }, [current, previous])
 
-  const maxRoi = Math.max(1, ...channelComparison.flatMap((c) => [c.currRoi, c.prevRoi]))
+  const maxRoi = Math.max(1, ...channelComparison.flatMap((c) => [c.currRoi ?? 0, c.prevRoi ?? 0]))
 
   const hasPreviousData = previous.length > 0
 
@@ -156,18 +156,18 @@ export function ComparisonDashboard({ projectId, metrics }: ComparisonDashboardP
         {METRIC_DEFS.map((m) => {
           const curr = currentValues[m.key]
           const prev = previousValues[m.key]
-          const delta = prev > 0 ? ((curr - prev) / prev) * 100 : 0
-          const isPositive = m.invertDelta ? delta < 0 : delta > 0
+          const delta = current.length && previous.length && curr != null && prev != null && prev !== 0 ? ((curr - prev) / Math.abs(prev)) * 100 : null
+          const isPositive = delta != null && (m.invertDelta ? delta < 0 : delta > 0)
 
           return (
             <div key={m.key} className="rounded-2xl border border-[#eaeaea] bg-white p-4">
               <p className="mb-1 text-xs text-[#6b7280]">{m.label}</p>
 
               <p className="text-xl font-bold tabular-nums text-[#111]">
-                {curr > 0 ? `${curr.toLocaleString("ru-RU")}${m.suffix}` : "—"}
+                {current.length && curr != null ? `${curr.toLocaleString("ru-RU", { maximumFractionDigits: 1 })}${m.suffix}` : "—"}
               </p>
 
-              {prev > 0 && curr > 0 && (
+              {delta != null && (
                 <div className={cn("mt-1 flex items-center gap-1", isPositive ? "text-green-600" : "text-red-500")}>
                   <span className="text-sm">{isPositive ? "↑" : "↓"}</span>
                   <span className="text-xs font-medium">{Math.abs(delta).toFixed(1)}%</span>
@@ -175,7 +175,7 @@ export function ComparisonDashboard({ projectId, metrics }: ComparisonDashboardP
                 </div>
               )}
 
-              {prev > 0 && (
+              {previous.length > 0 && prev != null && (
                 <p className="mt-1 text-xs text-[#6b7280]">
                   Было: {prev.toLocaleString("ru-RU")}
                   {m.suffix}
@@ -192,8 +192,8 @@ export function ComparisonDashboard({ projectId, metrics }: ComparisonDashboardP
 
         <div className="space-y-4">
           {channelComparison.map((ch) => {
-            const delta = ch.prevRoi > 0 ? ((ch.currRoi - ch.prevRoi) / ch.prevRoi) * 100 : 0
-            const isPositive = delta > 0
+            const delta = ch.currRoi != null && ch.prevRoi != null && ch.prevRoi !== 0 ? ((ch.currRoi - ch.prevRoi) / Math.abs(ch.prevRoi)) * 100 : null
+            const isPositive = delta != null && delta > 0
 
             return (
               <div key={ch.channel}>
@@ -201,9 +201,9 @@ export function ComparisonDashboard({ projectId, metrics }: ComparisonDashboardP
                   <span className="text-sm text-[#111]">{ch.channel}</span>
                   <div className="flex items-center gap-3">
                     <span className={cn("text-xs font-medium", isPositive ? "text-green-600" : "text-red-500")}>
-                      {isPositive ? "↑" : "↓"} {Math.abs(delta).toFixed(0)}%
+                      {delta == null ? "—" : `${isPositive ? "↑" : "↓"} ${Math.abs(delta).toFixed(0)}%`}
                     </span>
-                    <span className="text-sm font-semibold text-[#111]">ROI {ch.currRoi}%</span>
+                    <span className="text-sm font-semibold text-[#111]">ROMI {ch.currRoi == null ? "—" : `${ch.currRoi.toFixed(1)}%`}</span>
                   </div>
                 </div>
 
@@ -213,7 +213,7 @@ export function ComparisonDashboard({ projectId, metrics }: ComparisonDashboardP
                     <div className="h-2 flex-1 rounded-full bg-[#eaeaea]">
                       <div
                         className="h-2 rounded-full bg-[#111]"
-                        style={{ width: `${Math.min((ch.currRoi / maxRoi) * 100, 100)}%` }}
+                        style={{ width: `${Math.max(0, Math.min(((ch.currRoi ?? 0) / maxRoi) * 100, 100))}%` }}
                       />
                     </div>
                   </div>
@@ -222,7 +222,7 @@ export function ComparisonDashboard({ projectId, metrics }: ComparisonDashboardP
                     <div className="h-2 flex-1 rounded-full bg-[#eaeaea]">
                       <div
                         className="h-2 rounded-full bg-[#6b7280]"
-                        style={{ width: `${Math.min((ch.prevRoi / maxRoi) * 100, 100)}%` }}
+                        style={{ width: `${Math.max(0, Math.min(((ch.prevRoi ?? 0) / maxRoi) * 100, 100))}%` }}
                       />
                     </div>
                   </div>
@@ -254,7 +254,7 @@ export function ComparisonDashboard({ projectId, metrics }: ComparisonDashboardP
             {aiError && <p className="mb-3 text-sm text-red-500">{aiError}</p>}
             <button
               onClick={generateComment}
-              disabled={isPending || !hasPreviousData}
+              disabled={isPending || !hasPreviousData || !current.length}
               className="flex items-center gap-2 rounded-lg border border-[#eaeaea] px-4 py-2 text-sm hover:bg-[#fafafa] disabled:opacity-50"
             >
               {isPending ? (

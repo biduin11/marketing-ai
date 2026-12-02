@@ -396,8 +396,8 @@ const periodComparisonMetricsSchema = z.object({
   leads: z.number(),
   clicks: z.number(),
   impressions: z.number(),
-  roi: z.number(),
-  cac: z.number(),
+  roi: z.number().nullable(),
+  cac: z.number().nullable(),
   cpl: z.number(),
 })
 

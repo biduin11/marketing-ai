@@ -253,10 +253,13 @@ export function computeAttribution(channels: ChannelMetrics[]): AttributionData[
 
 export function computeHealthScore(summary: MetricSummary, channels: ChannelMetrics[]): number {
   let score = 40
-  if (summary.romi > 500) score += 25
-  else if (summary.romi > 200) score += 15
-  else if (summary.romi > 0) score += 5
-  else score -= 10
+  const romi = summary.finance.romi
+  if (romi != null) {
+    if (romi > 500) score += 25
+    else if (romi > 200) score += 15
+    else if (romi > 0) score += 5
+    else if (romi < 0) score -= 10
+  }
   if (summary.cpl > 0 && summary.cpl < 500) score += 15
   else if (summary.cpl > 0 && summary.cpl < 2000) score += 7
   if (channels.length >= 4) score += 10
@@ -447,20 +450,18 @@ export function getComparisonRanges(
 
 export interface ChannelComparisonItem {
   channel: string
-  currRoi: number
-  prevRoi: number
+  currRoi: number | null
+  prevRoi: number | null
 }
 
 export function computeChannelComparison(
   current: ChannelMetrics[],
   previous: ChannelMetrics[]
 ): ChannelComparisonItem[] {
-  const prevMap = new Map(previous.map((c) => [c.channel, c.roi]))
-  return current
-    .map((c) => ({
-      channel: c.channel,
-      currRoi: Math.round(c.roi),
-      prevRoi: Math.round(prevMap.get(c.channel) ?? 0),
-    }))
-    .sort((a, b) => b.currRoi - a.currRoi)
+  const prevMap = new Map(previous.map(c => [c.channel, c.finance.romi]))
+  return current.map(c => ({
+    channel: c.channel,
+    currRoi: c.finance.romi,
+    prevRoi: prevMap.get(c.channel) ?? null,
+  })).sort((a, b) => (b.currRoi ?? -Infinity) - (a.currRoi ?? -Infinity))
 }
