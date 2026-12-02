@@ -15,7 +15,7 @@ export const directorAnalysisSystem = `Ты — AI Marketing Director. Твоя 
 - Будь конкретным: «ROI Instagram упал до 34% — ниже точки безубыточности» вместо «низкая эффективность каналов»
 - Каждый пункт должен быть actionable — не диагноз, а вывод с вектором действия
 - Приоритеты: сортируй по impact × urgency, не по "логическому порядку"
-- Если данных по разделу нет — не выдумывай, пропусти`
+- Не делай вывод о прибыли по ROAS; ROMI требует валовой прибыли. Если данных нет — не выдумывай, пропусти`
 
 export interface DirectorContext {
   projectName: string
@@ -31,10 +31,9 @@ export interface DirectorContext {
   metrics?: {
     totalSpend: number
     totalRevenue: number
-    roi: number
-    romi: number
-    cac: number
-    ltv: number
+    roas: number | null
+    romi: number | null
+    cac: number | null
     topChannel: string
     worstChannel: string
   }
@@ -75,8 +74,8 @@ export function buildDirectorInput(ctx: DirectorContext): string {
       "--- МАРКЕТИНГОВЫЕ МЕТРИКИ (30 дней) ---",
       `Расходы: ${m.totalSpend.toLocaleString("ru-RU")} ₽`,
       `Выручка: ${m.totalRevenue.toLocaleString("ru-RU")} ₽`,
-      `ROI: ${m.roi.toFixed(1)}%  ROMI: ${m.romi.toFixed(1)}%`,
-      `CAC: ${m.cac.toLocaleString("ru-RU")} ₽  LTV: ${m.ltv.toLocaleString("ru-RU")} ₽`,
+      `ROAS: ${m.roas == null ? "нет данных" : m.roas.toFixed(1) + "%"}; ROMI: ${m.romi == null ? "нет данных" : m.romi.toFixed(1) + "%"}`,
+      `CAC (по учтённым расходам): ${m.cac == null ? "нет данных" : m.cac.toLocaleString("ru-RU") + " ₽"}; ROI бизнеса и LTV: нет данных`,
       `Лучший канал: ${m.topChannel || "нет данных"}`,
       `Худший канал: ${m.worstChannel || "нет данных"}`,
       ""

@@ -73,7 +73,7 @@ async function buildMetricsContext(projectId: string): Promise<string> {
   if (metrics.length === 0) return "метрики не заведены"
 
   const summary = computeSummary(metrics)
-  return `выручка ${summary.totalRevenue.toLocaleString("ru-RU")} ₽, расход ${summary.totalSpend.toLocaleString("ru-RU")} ₽, лиды ${summary.totalLeads}, ROI ${summary.roi.toFixed(1)}%`
+  return `выручка ${summary.totalRevenue.toLocaleString("ru-RU")} ₽, расход ${summary.totalSpend.toLocaleString("ru-RU")} ₽, лиды ${summary.totalLeads}, ROMI ${summary.finance.romi == null ? "нет данных" : summary.finance.romi.toFixed(1) + "%"}`
 }
 
 async function buildContentContext(projectId: string): Promise<string> {

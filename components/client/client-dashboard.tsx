@@ -19,7 +19,7 @@ interface ClientDashboardProps {
 export function ClientDashboard({ data }: ClientDashboardProps) {
   const metricRows = data.metrics
     ? [
-        { label: "ROI", value: data.metrics.roi, suffix: "%" },
+        { label: "ROMI", value: data.metrics.romi, suffix: "%" },
         { label: "CAC", value: data.metrics.cac, suffix: " ₽" },
         { label: "Лиды за месяц", value: data.metrics.leads, suffix: "" },
         { label: "Выручка", value: data.metrics.revenue, suffix: " ₽" },

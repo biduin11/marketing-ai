@@ -4,6 +4,7 @@ import { z } from "zod"
 import { revalidatePath } from "next/cache"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
+import { computeSummary } from "@/lib/services/analytics.service"
 import { companyAnalysisSchema } from "@/lib/ai/schemas/companyAnalysis"
 import { strategySchema } from "@/lib/ai/schemas/strategy"
 
@@ -133,7 +134,7 @@ export type ClientDashboardData = {
     kpi: { name: string; target: string }[]
   } | null
   metrics: {
-    roi: number | null
+    romi: number | null
     cac: number | null
     leads: number | null
     revenue: number | null
@@ -203,14 +204,12 @@ export async function getProjectByToken(token: string): Promise<ClientDashboardD
 
   let metrics: ClientDashboardData["metrics"] = null
   if (monthMetrics.length > 0) {
-    const spend = monthMetrics.reduce((sum, m) => sum + m.spend, 0)
-    const revenue = monthMetrics.reduce((sum, m) => sum + m.revenue, 0)
-    const leads = monthMetrics.reduce((sum, m) => sum + m.leads, 0)
+    const summary = computeSummary(monthMetrics)
     metrics = {
-      roi: spend > 0 ? Math.round(((revenue - spend) / spend) * 100) : null,
-      cac: leads > 0 ? Math.round(spend / leads) : null,
-      leads,
-      revenue: Math.round(revenue),
+      romi: summary.finance.romi == null ? null : Math.round(summary.finance.romi),
+      cac: summary.finance.cac == null ? null : Math.round(summary.finance.cac),
+      leads: summary.totalLeads,
+      revenue: Math.round(summary.totalRevenue),
     }
   }
 

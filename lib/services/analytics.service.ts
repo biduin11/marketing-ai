@@ -10,6 +10,7 @@ export interface MetricSummary {
   totalVisits: number | null
   totalNewCustomers: number | null
   totalGrossProfit: number | null
+  finance: FinancialMetrics
   roi: number
   romi: number
   cac: number
@@ -34,6 +35,7 @@ export interface ChannelMetrics {
   ctr: number
   sales: number | null
   visits: number | null
+  finance: FinancialMetrics
 }
 
 export interface TimeSeriesPoint {
@@ -67,6 +69,32 @@ export function sumKnown(values: (number | null | undefined)[]): number | null {
   return values.reduce<number>((sum, v) => sum + (v ?? 0), 0)
 }
 
+export interface FinancialMetrics {
+  cac: number | null
+  romi: number | null
+  roas: number | null
+  roi: null
+  ltv: null
+}
+
+/** Marketing spend is the recorded acquisition-cost proxy, not total business costs.
+ * Exclude visit-only imported rows from financial coverage; never infer profit from revenue.
+ */
+export function computeFinancialMetrics(metrics: Metric[]): FinancialMetrics {
+  const rows = metrics.filter(m => !m.channel.startsWith("Метрика: "))
+  const spend = rows.reduce((sum, m) => sum + m.spend, 0)
+  const revenue = rows.reduce((sum, m) => sum + m.revenue, 0)
+  const customers = sumKnown(rows.map(m => m.newCustomers))
+  const profit = sumKnown(rows.map(m => m.grossProfit))
+  return {
+    cac: customers != null && customers > 0 ? spend / customers : null,
+    romi: spend > 0 && profit != null ? (profit - spend) / spend * 100 : null,
+    roas: spend > 0 ? revenue / spend * 100 : null,
+    roi: null,
+    ltv: null,
+  }
+}
+
 export function computeSummary(metrics: Metric[]): MetricSummary {
   const totalSpend = metrics.reduce((s, m) => s + m.spend, 0)
   const totalRevenue = metrics.reduce((s, m) => s + m.revenue, 0)
@@ -84,6 +112,7 @@ export function computeSummary(metrics: Metric[]): MetricSummary {
     totalVisits: sumKnown(metrics.map(m => m.visits)),
     totalNewCustomers: sumKnown(metrics.map(m => m.newCustomers)),
     totalGrossProfit: sumKnown(metrics.map(m => m.grossProfit)),
+    finance: computeFinancialMetrics(metrics),
     roi: calcRoi(totalSpend, totalRevenue),
     romi: calcRoi(totalSpend, totalRevenue),
     cac: safeDiv(totalSpend, totalLeads),
@@ -124,6 +153,7 @@ export function computeChannelBreakdown(metrics: Metric[]): ChannelMetrics[] {
         ctr: impressions > 0 ? safeDiv(clicks, impressions) * 100 : 0,
         sales: sumKnown(rows.map(r => r.sales)),
         visits: sumKnown(rows.map(r => r.visits)),
+        finance: computeFinancialMetrics(rows),
       }
     })
     .sort((a, b) => b.roi - a.roi)

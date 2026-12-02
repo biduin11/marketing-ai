@@ -36,9 +36,10 @@ export async function generateExecutiveReport(
     type: artifactType,
     projectId: project.id,
     period,
-    metricsCount: metrics.length,
-    totalSpend: summary.totalSpend,
-    totalRevenue: summary.totalRevenue,
+    summary,
+    channels: [...channels].sort((a, b) => a.channel.localeCompare(b.channel)),
+    projectName: project.name,
+    niche: project.niche,
     plan,
   })
 
