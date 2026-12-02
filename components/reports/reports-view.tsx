@@ -24,7 +24,6 @@ import { Badge } from "@/components/ui/badge"
 import { EmptyState } from "@/components/empty-state"
 import { StatCard, StatRow } from "@/components/shared/stat-card"
 import { runReport } from "@/lib/actions/ai"
-import { uploadReportPdf } from "@/lib/actions/blob"
 import type { ExecutiveReport } from "@/lib/ai/schemas/executiveReport"
 import { cn } from "@/lib/utils"
 
@@ -241,17 +240,8 @@ export function ReportsView({ projectId, weekly, monthly, quarterly }: ReportsVi
       doc.setTextColor(156, 163, 175)
       doc.text(`AI Marketing OS · ${new Date().toLocaleDateString("ru-RU")}`, margin, 287)
 
-      const dataUri = doc.output("datauristring")
-      const uploadResult = await uploadReportPdf(projectId, currentEntry.id, dataUri)
-
-      if (!uploadResult.success) {
-        doc.save(`report-${activeTab}-${from}.pdf`)
-        toast.success("PDF скачан (Vercel Blob недоступен)")
-        return
-      }
-
-      window.open(uploadResult.url, "_blank")
-      toast.success("PDF готов")
+      doc.save(`report-${activeTab}-${from}.pdf`)
+      toast.success("PDF скачан")
     } catch {
       toast.error("Не удалось создать PDF")
     } finally {
