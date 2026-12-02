@@ -60,6 +60,8 @@ export async function generateOffer(
     .join("\n\n---\n\n")
 
   const { data, model } = await routeAI({
+    userId: project.userId,
+    projectId: project.id,
     task: "OFFERS",
     plan,
     system,

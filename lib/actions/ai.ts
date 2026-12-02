@@ -426,6 +426,8 @@ export async function generatePeriodComment(
 
   try {
     const result = await routeAI({
+    userId: project.userId,
+    projectId: project.id,
       task: "PERIOD_COMPARISON",
       plan: gate.plan,
       system: periodComparisonSystem,

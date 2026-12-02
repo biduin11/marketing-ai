@@ -48,6 +48,8 @@ export async function generateCjm(
   const system = skillsPrompt ? `${cjmSystem}\n\n---\n\n${skillsPrompt}` : cjmSystem
 
   const { data, model } = await routeAI({
+    userId: project.userId,
+    projectId: project.id,
     task: "CJM",
     plan,
     system,

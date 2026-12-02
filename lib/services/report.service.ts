@@ -50,6 +50,8 @@ export async function generateExecutiveReport(
 
   const periodType = periodTypeMap[artifactType]
   const { data, model } = await routeAI({
+    userId: project.userId,
+    projectId: project.id,
     task: "REPORT",
     plan,
     system: executiveReportSystem,
