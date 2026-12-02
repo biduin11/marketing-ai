@@ -1,3 +1,4 @@
+import { captureProviderUsage } from "@/lib/ai/usage-context"
 import { z } from "zod"
 import { getGeminiClient, GEMINI_MODEL } from "@/lib/ai/gemini-client"
 import { zodJsonSchemaToGeminiSchema } from "@/lib/ai/zod-to-gemini-schema"
@@ -121,6 +122,7 @@ export async function generateStructuredWithGemini<T extends z.ZodType>({
 
   const result = await model.generateContent(user, { timeout: GEMINI_TIMEOUT_MS })
 
+  captureProviderUsage(GEMINI_MODEL, result.response.usageMetadata?.promptTokenCount, result.response.usageMetadata?.candidatesTokenCount, undefined, true)
   const finishReason = result.response.candidates?.[0]?.finishReason
   if (finishReason === "MAX_TOKENS") {
     throw new Error(
@@ -162,6 +164,7 @@ export async function generateTextWithGemini({
 
   const result = await model.generateContent(user, { timeout: GEMINI_TIMEOUT_MS })
 
+  captureProviderUsage(GEMINI_MODEL, result.response.usageMetadata?.promptTokenCount, result.response.usageMetadata?.candidatesTokenCount, undefined, true)
   const finishReason = result.response.candidates?.[0]?.finishReason
   if (finishReason === "MAX_TOKENS") {
     throw new Error(

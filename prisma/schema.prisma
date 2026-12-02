@@ -369,3 +369,25 @@ model SkillChunk {
   @@index([skillSlug])
   @@map("skill_chunks")
 }
+
+// Usage records intentionally survive project deletion and contain no prompt or response text.
+model AiUsageAttempt {
+  id           String   @id @default(cuid())
+  requestId    String
+  userId       String?
+  projectId    String?
+  task         String
+  plan         String
+  provider     String
+  model        String
+  status       String   @default("STARTED")
+  isFallback   Boolean  @default(false)
+  inputTokens  Int?
+  outputTokens Int?
+  durationMs   Int?
+  estimatedCostUsd Float?
+  createdAt    DateTime @default(now())
+  @@index([userId, createdAt])
+  @@index([projectId, createdAt])
+  @@index([requestId])
+}

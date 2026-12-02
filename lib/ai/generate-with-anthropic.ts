@@ -1,3 +1,4 @@
+import { captureProviderUsage } from "@/lib/ai/usage-context"
 import { z } from "zod"
 import type Anthropic from "@anthropic-ai/sdk"
 import { anthropic } from "@/lib/ai/client"
@@ -61,6 +62,7 @@ export async function generateStructuredWithAnthropic<T extends z.ZodType>({
     throw error
   })
 
+  captureProviderUsage(response.model ?? model, response.usage.input_tokens, response.usage.output_tokens, (response.usage.cache_creation_input_tokens ?? 0) + (response.usage.cache_read_input_tokens ?? 0))
   const toolUse = response.content.find((block) => block.type === "tool_use")
   if (!toolUse || toolUse.type !== "tool_use") {
     throw new Error("AI не вернул структурированный ответ")

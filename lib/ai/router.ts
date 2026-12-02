@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto"
+import { trackAiAttempt } from "@/lib/ai/usage-context"
 import { z } from "zod"
 import { resolveTaskConfig, type AITask, type AIProvider, type PlanName } from "@/lib/ai/models"
 import { generateStructuredWithAnthropic } from "@/lib/ai/generate-with-anthropic"
@@ -11,6 +13,8 @@ export type { AIProvider }
 interface RouterRequest<T extends z.ZodType> {
   task: AITask
   plan: PlanName
+  userId?: string
+  projectId?: string
   system: string
   prompt: string
   schema: T
@@ -41,7 +45,7 @@ function logRouterEvent(event: LogEvent): void {
     `Model: ${event.model}`,
     `Status: ${event.status[0]!.toUpperCase()}${event.status.slice(1)}`,
   ]
-  if (event.reason) parts.push(`Reason: ${event.reason}`)
+  if (event.reason) parts.push("Reason: provider error")
   if (event.fallbackProvider) parts.push(`Fallback Provider: ${event.fallbackProvider}`)
   parts.push(`Execution Time: ${event.executionTime}ms`)
   console.info(parts.join(" | "))
@@ -111,15 +115,17 @@ export async function routeAI<T extends z.ZodType>(
 ): Promise<RouterResult<z.infer<T>>> {
   const task = resolveTaskConfig(request.task, request.plan)
   const start = Date.now()
+  const requestId = randomUUID()
+  const context = { requestId, userId: request.userId, projectId: request.projectId, task: request.task, plan: request.plan }
 
   try {
-    const result = await callProvider(task.provider, {
+    const result = await trackAiAttempt({ ...context, provider: task.provider, model: task.model, isFallback: false }, () => callProvider(task.provider, {
       model: task.model,
       system: request.system,
       prompt: request.prompt,
       schema: request.schema,
       maxTokens: request.maxTokens,
-    })
+    }))
     const executionTime = Date.now() - start
     logRouterEvent({
       task: request.task,
@@ -163,20 +169,20 @@ export async function routeAI<T extends z.ZodType>(
 
     if (/missing (environment variable|api key)|is not set|is undefined/i.test(reason)) {
       console.warn(
-        `[AI Router] ${task.provider} key missing for task ${request.task} — falling back to ClaudeHub. Reason: ${reason}`
+        `[AI Router] ${task.provider} key missing for task ${request.task} — falling back to ClaudeHub.`
       )
     }
 
     // Max one retry, on ClaudeHub, no loop.
     try {
-      const fallback = await generateStructuredWithClaudeHub({
+      const fallback = await trackAiAttempt({ ...context, provider: "claudehub", model: task.provider === "anthropic" ? "claude-sonnet-4.6" : request.plan === "FREE" ? "deepseek-v4-flash" : "gpt-5.4", isFallback: true }, () => generateStructuredWithClaudeHub({
         originalProvider: task.provider,
         plan: request.plan,
         system: request.system,
         user: request.prompt,
         schema: request.schema,
         maxTokens: request.maxTokens,
-      })
+      }))
       const totalTime = Date.now() - start
       logRouterEvent({
         task: request.task,

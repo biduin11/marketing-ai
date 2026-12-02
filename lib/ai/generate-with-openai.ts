@@ -1,3 +1,4 @@
+import { captureProviderUsage } from "@/lib/ai/usage-context"
 import { z } from "zod"
 import type OpenAI from "openai"
 import { getOpenAIClient, OPENAI_MODEL } from "@/lib/ai/client"
@@ -111,6 +112,7 @@ async function requestSolToolArguments(
     tool_choice: { type: "function", name: SAVE_TOOL_NAME },
   })
 
+  captureProviderUsage(response.model, response.usage?.input_tokens, response.usage?.output_tokens, response.usage?.input_tokens_details?.cached_tokens ?? 0)
   if (response.incomplete_details?.reason === "max_output_tokens") {
     throw new Error(`Ответ OpenAI обрезан лимитом токенов (maxTokens=${maxTokens}) до завершения JSON — увеличьте maxTokens`)
   }
@@ -209,6 +211,7 @@ async function requestChatToolArguments(
     ],
   })
 
+  captureProviderUsage(response.model ?? model, response.usage?.prompt_tokens, response.usage?.completion_tokens, response.usage?.prompt_tokens_details?.cached_tokens ?? 0)
   const choice = response.choices[0]
 
   if (choice?.finish_reason === "length") {
@@ -251,6 +254,7 @@ export async function generateTextWithOpenAI({
     ],
   })
 
+  captureProviderUsage(response.model ?? model, response.usage?.prompt_tokens, response.usage?.completion_tokens, response.usage?.prompt_tokens_details?.cached_tokens ?? 0)
   const choice = response.choices[0]
 
   if (choice?.finish_reason === "length") {
