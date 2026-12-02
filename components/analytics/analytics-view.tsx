@@ -188,7 +188,6 @@ export function AnalyticsView({
       "totalClicks",
       "totalLeads",
       "totalRevenue",
-      "romi",
       "cpl",
     ] as const
     const result: Record<string, number> = {}
@@ -198,6 +197,9 @@ export function AnalyticsView({
         summary[k as keyof typeof summary] as number,
         prevSummary[k as keyof typeof prevSummary] as number
       )
+    }
+    if (summary.finance.romi != null && prevSummary.finance.romi != null && prevSummary.finance.romi !== 0) {
+      result.romi = computeDelta(summary.finance.romi, prevSummary.finance.romi)
     }
     const currCtr = summary.totalImpressions > 0
       ? (summary.totalClicks / summary.totalImpressions) * 100

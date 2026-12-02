@@ -13,8 +13,8 @@ function fmt(v: number, dec = 0): string {
 
 // --- Top campaigns by ROMI (derived from channel data) ---
 function TopCampaigns({ channels }: { channels: ChannelMetrics[] }) {
-  const maxRomi = Math.max(...channels.map((c) => c.romi), 1)
-  const sorted = [...channels].sort((a, b) => b.romi - a.romi).slice(0, 5)
+  const maxRomi = Math.max(...channels.map((c) => c.finance.romi ?? 0), 1)
+  const sorted = channels.filter(c => c.finance.romi != null).sort((a, b) => (b.finance.romi ?? -Infinity) - (a.finance.romi ?? -Infinity)).slice(0, 5)
 
   return (
     <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
@@ -26,7 +26,7 @@ function TopCampaigns({ channels }: { channels: ChannelMetrics[] }) {
       ) : (
         <div className="space-y-3">
           {sorted.map((c) => {
-            const pct = Math.min((c.romi / maxRomi) * 100, 100)
+            const pct = Math.min(Math.max(0, ((c.finance.romi ?? 0) / maxRomi) * 100), 100)
             return (
               <div key={c.channel}>
                 <div className="mb-1 flex items-center justify-between">
@@ -34,7 +34,7 @@ function TopCampaigns({ channels }: { channels: ChannelMetrics[] }) {
                     {c.channel}
                   </span>
                   <span className="text-xs font-semibold text-success">
-                    {fmt(c.romi)}%
+                    {c.finance.romi == null ? "—" : `${fmt(c.finance.romi)}%`}
                   </span>
                 </div>
                 <Progress value={pct} />
@@ -132,10 +132,10 @@ function AiRecommendations({ channels }: { channels: ChannelMetrics[] }) {
   const recs: { text: string; type: "up" | "down" | "info" }[] = []
 
   // Best ROMI channel
-  const best = [...channels].sort((a, b) => b.romi - a.romi)[0]
-  if (best) {
+  const best = channels.filter(c => c.finance.romi != null).sort((a, b) => (b.finance.romi ?? -Infinity) - (a.finance.romi ?? -Infinity))[0]
+  if (best && best.finance.romi != null && best.finance.romi > 0) {
     recs.push({
-      text: `Увеличьте бюджет канала «${best.channel}» — самая высокая окупаемость (${fmt(best.romi)}% ROMI).`,
+      text: `Проверьте возможность контролируемого теста бюджета канала «${best.channel}» (ROMI ${fmt(best.finance.romi)}%).`,
       type: "up",
     })
   }

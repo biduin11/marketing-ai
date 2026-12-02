@@ -128,7 +128,7 @@ export default async function HomePage() {
   const prevSummary = prevMetrics.length > 0 ? computeSummary(prevMetrics) : null
   const channels =
     monthlyMetrics.length > 0
-      ? computeChannelBreakdown(monthlyMetrics).sort((a, b) => b.roi - a.roi)
+      ? computeChannelBreakdown(monthlyMetrics).sort((a, b) => (b.finance.romi ?? -Infinity) - (a.finance.romi ?? -Infinity))
       : []
 
   const parseResult = directorArtifact

@@ -35,8 +35,9 @@ function fmt(v: number, dec = 0): string {
   return v.toLocaleString("ru-RU", { maximumFractionDigits: dec })
 }
 
-function RomiBadge({ romi, maxRomi }: { romi: number; maxRomi: number }) {
-  const pct = maxRomi > 0 ? Math.min((romi / maxRomi) * 100, 100) : 0
+function RomiBadge({ romi, maxRomi }: { romi: number | null; maxRomi: number }) {
+  if (romi == null) return <span className="text-xs text-muted-foreground">—</span>
+  const pct = maxRomi > 0 ? Math.max(0, Math.min((romi / maxRomi) * 100, 100)) : 0
   const tone = romiTone(romi)
   return (
     <div className="flex items-center gap-2">
@@ -68,7 +69,7 @@ export function AnalyticsTable({ channels }: AnalyticsTableProps) {
     )
   }
 
-  const maxRomi = Math.max(...channels.map((c) => c.romi), 1)
+  const maxRomi = Math.max(...channels.map((c) => c.finance.romi ?? 0), 1)
 
   return (
     <div className="rounded-2xl border border-border bg-card shadow-sm">
@@ -133,7 +134,7 @@ export function AnalyticsTable({ channels }: AnalyticsTableProps) {
                     {c.sales == null ? "—" : fmt(c.sales)}
                   </td>
                   <td className="px-4 py-2.5">
-                    <RomiBadge romi={c.romi} maxRomi={maxRomi} />
+                    <RomiBadge romi={c.finance.romi} maxRomi={maxRomi} />
                   </td>
                 </tr>
               )

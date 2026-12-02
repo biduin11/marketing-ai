@@ -152,13 +152,15 @@ const CARDS: CardDef[] = [
     format: (v) => `${v.toFixed(0)}%`,
     sparkKey: "revenue",
     color: "var(--color-muted-foreground)",
-    formula: "ROMI = Выручка / Расходы × 100%",
+    formula: "ROMI = (Валовая прибыль до рекламы − маркетинговые расходы) / маркетинговые расходы × 100%",
     formulaDesc: "Возврат на маркетинговые инвестиции",
   },
 ]
 
 function getValue(summary: MetricSummary, key: CardKey): number | null {
   switch (key) {
+    case "romi":
+      return summary.finance.romi
     case "sales":
       return summary.totalSales
     case "ctr":
@@ -180,7 +182,7 @@ export function AnalyticsCards({
       {CARDS.map((card) => {
         const value = getValue(summary, card.key)
         const points = timeSeries.map((p) => p[card.sparkKey])
-        const sparkValues = points.every((p): p is number => typeof p === "number") ? points : []
+        const sparkValues = card.key !== "romi" && points.every((p): p is number => typeof p === "number") ? points : []
         const delta = deltas[card.key]
         const compLabel = "vs пред. период"
         return (

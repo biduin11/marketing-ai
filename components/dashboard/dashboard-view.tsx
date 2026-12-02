@@ -141,7 +141,8 @@ function fmtDate(iso: string): string {
   })
 }
 
-function fmtNum(v: number, suffix = ""): string {
+function fmtNum(v: number | null, suffix = ""): string {
+  if (v == null) return "—"
   return `${v.toLocaleString("ru-RU", { maximumFractionDigits: 1 })}${suffix}`
 }
 
@@ -178,7 +179,8 @@ function DeltaBadge({ current, prev }: { current: number; prev: number }) {
   )
 }
 
-function RoiBadge({ roi }: { roi: number }) {
+function RoiBadge({ roi }: { roi: number | null }) {
+  if (roi == null) return <span className="text-xs text-muted-foreground">—</span>
   const cls =
     roi > 100
       ? "bg-success/10 text-success"
@@ -213,11 +215,11 @@ function detectAnomalies(
     anomalies.push({ label: "Лиды", delta: leadsDelta, bad: leadsDelta < 0 })
   }
 
-  const roiDelta = prevSummary.roi > 0
-    ? ((summary.roi - prevSummary.roi) / prevSummary.roi) * 100
+  const roiDelta = summary.finance.romi != null && prevSummary.finance.romi != null && prevSummary.finance.romi !== 0
+    ? ((summary.finance.romi - prevSummary.finance.romi) / Math.abs(prevSummary.finance.romi)) * 100
     : 0
   if (Math.abs(roiDelta) >= threshold) {
-    anomalies.push({ label: "ROI", delta: roiDelta, bad: roiDelta < 0 })
+    anomalies.push({ label: "ROMI", delta: roiDelta, bad: roiDelta < 0 })
   }
 
   return anomalies
@@ -552,7 +554,7 @@ export function DashboardView({
                   <div className="mt-3 flex items-start gap-2 rounded-lg bg-danger/10 px-3 py-2">
                     <AlertCircle className="size-3.5 shrink-0 mt-0.5 text-danger" />
                     <p className="text-xs text-danger">
-                      Внимание: {badAnomalies.map((a) => `${a.label} упал${a.label === "ROI" ? "" : "и"} на ${Math.abs(a.delta).toFixed(0)}%`).join(", ")} по сравнению с прошлым месяцем
+                      Внимание: {badAnomalies.map((a) => `${a.label} упал${a.label === "ROMI" ? "" : "и"} на ${Math.abs(a.delta).toFixed(0)}%`).join(", ")} по сравнению с прошлым месяцем
                     </p>
                   </div>
                 )}
@@ -664,16 +666,16 @@ export function DashboardView({
             <div className="grid grid-cols-2 gap-3">
               {[
                 {
-                  label: "ROI",
-                  value: summary ? fmtNum(summary.roi, "%") : "—",
-                  prev: prevSummary?.roi ?? null,
-                  curr: summary?.roi ?? null,
+                  label: "ROMI",
+                  value: summary ? fmtNum(summary.finance.romi, "%") : "—",
+                  prev: prevSummary?.finance.romi ?? null,
+                  curr: summary?.finance.romi ?? null,
                 },
                 {
                   label: "CAC",
-                  value: summary ? fmtNum(summary.cac, " ₽") : "—",
-                  prev: prevSummary?.cac ?? null,
-                  curr: summary?.cac ?? null,
+                  value: summary ? fmtNum(summary.finance.cac, " ₽") : "—",
+                  prev: prevSummary?.finance.cac ?? null,
+                  curr: summary?.finance.cac ?? null,
                 },
                 {
                   label: "Выручка",
@@ -737,7 +739,7 @@ export function DashboardView({
                       <span className="text-xs text-muted-foreground">
                         {c.spend.toLocaleString("ru-RU")} ₽
                       </span>
-                      <RoiBadge roi={c.roi} />
+                      <RoiBadge roi={c.finance.romi} />
                     </div>
                   </Link>
                 ))}
@@ -856,12 +858,11 @@ function getFactForKpi(kpiName: string, summary: MetricSummary | null): string |
   if (name.includes("лид") || name.includes("lead")) {
     return summary.totalLeads.toLocaleString("ru-RU")
   }
-  if (name.includes("roi")) {
-    return summary.roi.toFixed(1) + "%"
-  }
-  if (name.includes("cac") || name.includes("стоим") || name.includes("клиент")) {
-    return summary.cac.toLocaleString("ru-RU") + " ₽"
-  }
+  if (name.includes("romi")) return summary.finance.romi == null ? null : fmtNum(summary.finance.romi, "%")
+  if (name.includes("roas")) return summary.finance.roas == null ? null : fmtNum(summary.finance.roas, "%")
+  if (name.includes("roi") || name.includes("ltv")) return null
+  if (name.includes("cpl") || name.includes("стоимость лида")) return summary.totalLeads > 0 ? fmtNum(summary.cpl, " ₽") : null
+  if (name.includes("cac") || name.includes("стоимость привлечения клиента")) return summary.finance.cac == null ? null : fmtNum(summary.finance.cac, " ₽")
   if (name.includes("конверс")) {
     return summary.totalLeads > 0 && summary.totalClicks > 0
       ? ((summary.totalLeads / summary.totalClicks) * 100).toFixed(1) + "%"
