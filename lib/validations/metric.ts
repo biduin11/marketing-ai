@@ -9,6 +9,10 @@ export const createMetricSchema = z.object({
   leads: z.number().int().min(0),
   clicks: z.number().int().min(0),
   impressions: z.number().int().min(0),
+  visits: z.number().int().min(0).max(2147483647).nullable().optional(),
+  sales: z.number().int().min(0).max(2147483647).nullable().optional(),
+  newCustomers: z.number().int().min(0).max(2147483647).nullable().optional(),
+  grossProfit: z.number().nullable().optional(),
 })
 
 export const updateMetricSchema = createMetricSchema

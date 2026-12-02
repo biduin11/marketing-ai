@@ -70,6 +70,10 @@ export function MetricsList({ metrics, onEdit }: MetricsListProps) {
                   <th className="px-4 py-2.5 text-right text-xs font-medium text-muted-foreground">Лиды</th>
                   <th className="px-4 py-2.5 text-right text-xs font-medium text-muted-foreground">Клики</th>
                   <th className="px-4 py-2.5 text-right text-xs font-medium text-muted-foreground">Показы</th>
+                  <th className="px-4 py-2.5 text-right text-xs font-medium text-muted-foreground">Визиты</th>
+                  <th className="px-4 py-2.5 text-right text-xs font-medium text-muted-foreground">Продажи</th>
+                  <th className="px-4 py-2.5 text-right text-xs font-medium text-muted-foreground">Новые клиенты</th>
+                  <th className="px-4 py-2.5 text-right text-xs font-medium text-muted-foreground">Валовая прибыль до рекламы (₽)</th>
                   <th className="w-20 px-4 py-2.5" />
                 </tr>
               </thead>
@@ -85,6 +89,10 @@ export function MetricsList({ metrics, onEdit }: MetricsListProps) {
                       <td className="px-4 py-3 text-right text-sm tabular-nums text-foreground">{m.leads}</td>
                       <td className="px-4 py-3 text-right text-sm tabular-nums text-foreground">{m.clicks}</td>
                       <td className="px-4 py-3 text-right text-sm tabular-nums text-foreground">{fmt(m.impressions)}</td>
+                      <td className="px-4 py-3 text-right text-sm tabular-nums text-foreground">{m.visits == null ? "—" : fmt(m.visits)}</td>
+                      <td className="px-4 py-3 text-right text-sm tabular-nums text-foreground">{m.sales == null ? "—" : fmt(m.sales)}</td>
+                      <td className="px-4 py-3 text-right text-sm tabular-nums text-foreground">{m.newCustomers == null ? "—" : fmt(m.newCustomers)}</td>
+                      <td className="px-4 py-3 text-right text-sm tabular-nums text-foreground">{m.grossProfit == null ? "—" : fmt(m.grossProfit) + " ₽"}</td>
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1">
                           <button

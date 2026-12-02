@@ -178,6 +178,10 @@ model Metric {
   leads       Int      @default(0)
   clicks      Int      @default(0)
   impressions Int      @default(0)
+  visits       Int?
+  sales        Int?
+  newCustomers Int?
+  grossProfit  Float?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
