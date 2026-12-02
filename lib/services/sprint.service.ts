@@ -113,6 +113,8 @@ export async function generateSprint(
   const system = skillsPrompt ? `${sprintSystem}\n\n---\n\n${skillsPrompt}` : sprintSystem
 
   const { data } = await routeAI({
+    userId: project.userId,
+    projectId: project.id,
     task: "SPRINT",
     plan,
     system,

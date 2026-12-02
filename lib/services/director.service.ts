@@ -177,6 +177,8 @@ export async function generateDirectorAnalysis(
   }
 
   const { data, model } = await routeAI({
+    userId: project.userId,
+    projectId: project.id,
     task: "DIRECTOR",
     plan,
     system: directorAnalysisSystem,

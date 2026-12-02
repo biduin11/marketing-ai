@@ -58,6 +58,8 @@ export async function generateStrategy(
   }
 
   const { data, model } = await routeAI({
+    userId: project.userId,
+    projectId: project.id,
     task: "STRATEGY",
     plan,
     system: strategySystem,
