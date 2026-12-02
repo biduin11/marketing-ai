@@ -16,16 +16,21 @@ interface PlanCardProps {
 const TIER_ORDER: PlanName[] = ["FREE", "PRO", "MAX"]
 const PAYABLE_TIERS: PlanName[] = ["PRO", "MAX"]
 
+function generationLabel(tier: PlanName): string {
+  const count = PLAN_LIMITS[tier].maxGenerationsPerMonth
+  return Number.isFinite(count) ? `${count} генераций в месяц` : "Безлимитные генерации"
+}
+
 const TIER_FEATURES: Record<PlanName, string[]> = {
-  FREE: ["15 генераций в месяц", "1 проект", "Базовые AI-модули"],
+  FREE: [generationLabel("FREE"), "1 проект", "Базовые AI-модули"],
   PRO: [
-    "100 генераций в месяц",
+    generationLabel("PRO"),
     "10 проектов",
     "Анализ конкурентов, рынка и репутации",
     "Все модули: CJM, Контент, Отчёты",
   ],
   MAX: [
-    "Безлимитные генерации",
+    generationLabel("MAX"),
     "Безлимитные проекты",
     "Анализ конкурентов, рынка и репутации",
     "Приоритетная поддержка",
