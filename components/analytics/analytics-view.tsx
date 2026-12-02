@@ -193,6 +193,7 @@ export function AnalyticsView({
     const result: Record<string, number> = {}
     if (!current.length || !previous.length) return result
     for (const k of keys) {
+      if ((prevSummary as unknown as Record<string, number>)[k] === 0) continue
       result[k] = computeDelta(
         summary[k as keyof typeof summary] as number,
         prevSummary[k as keyof typeof prevSummary] as number
@@ -207,7 +208,7 @@ export function AnalyticsView({
     const prevCtr = prevSummary.totalImpressions > 0
       ? (prevSummary.totalClicks / prevSummary.totalImpressions) * 100
       : 0
-    result["ctr"] = computeDelta(currCtr, prevCtr)
+    if (prevCtr !== 0 && summary.totalImpressions > 0) result["ctr"] = computeDelta(currCtr, prevCtr)
     const currSales = summary.totalSales
     const prevSales = prevSummary.totalSales
     if (currSales != null && prevSales != null && prevSales > 0) result["sales"] = computeDelta(currSales, prevSales)

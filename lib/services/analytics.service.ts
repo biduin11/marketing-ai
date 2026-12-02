@@ -156,7 +156,7 @@ export function computeChannelBreakdown(metrics: Metric[]): ChannelMetrics[] {
         finance: computeFinancialMetrics(rows),
       }
     })
-    .sort((a, b) => b.roi - a.roi)
+    .sort((a, b) => (b.finance.romi ?? -Infinity) - (a.finance.romi ?? -Infinity))
 }
 
 export function computeTimeSeries(metrics: Metric[]): TimeSeriesPoint[] {
@@ -282,6 +282,8 @@ export interface AnomalyItem {
 export function computeAnomalies(metrics: Metric[]): AnomalyItem[] {
   const now = new Date()
 
+  const today = new Date(now)
+  today.setHours(0, 0, 0, 0)
   const recentFrom = new Date(now)
   recentFrom.setDate(now.getDate() - 3)
   recentFrom.setHours(0, 0, 0, 0)
@@ -292,7 +294,7 @@ export function computeAnomalies(metrics: Metric[]): AnomalyItem[] {
 
   const recent = metrics.filter((m) => {
     const d = m.date instanceof Date ? m.date : new Date(m.date)
-    return d >= recentFrom
+    return d >= recentFrom && d < today
   })
   const baseline = metrics.filter((m) => {
     const d = m.date instanceof Date ? m.date : new Date(m.date)
@@ -308,7 +310,9 @@ export function computeAnomalies(metrics: Metric[]): AnomalyItem[] {
   for (const channel of channels) {
     const r = recent.filter((m) => m.channel === channel)
     const b = baseline.filter((m) => m.channel === channel)
-    if (r.length === 0 || b.length === 0) continue
+    if (channel.startsWith("Метрика: ")) continue
+    const days = (rows: Metric[]) => new Set(rows.map(m => new Date(m.date).toISOString().slice(0, 10))).size
+    if (days(r) !== 3 || days(b) !== 7) continue
 
     const rSpend = r.reduce((s, m) => s + m.spend, 0)
     const bSpend = b.reduce((s, m) => s + m.spend, 0)
@@ -380,10 +384,10 @@ export function filterByRange(metrics: Metric[], from: Date, to: Date): Metric[]
 }
 
 export function getPreviousRange(from: Date, to: Date): { from: Date; to: Date } {
-  const duration = to.getTime() - from.getTime()
+  const duration = Math.max(1, to.getTime() - from.getTime() + 1)
   return {
     from: new Date(from.getTime() - duration),
-    to: new Date(from.getTime()),
+    to: new Date(from.getTime() - 1),
   }
 }
 

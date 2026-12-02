@@ -115,7 +115,8 @@ async function createInboxSignalsFromDirector(
   const now = new Date()
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
   const prevMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1)
-  const prevMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0)
+  const prevMonthLastDay = new Date(now.getFullYear(), now.getMonth(), 0).getDate()
+  const prevMonthEnd = new Date(now.getFullYear(), now.getMonth() - 1, Math.min(now.getDate(), prevMonthLastDay), 23, 59, 59, 999)
 
   const currentMetrics = filterByRange(metrics, monthStart, now)
   const prevMetrics = filterByRange(metrics, prevMonthStart, prevMonthEnd)

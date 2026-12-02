@@ -21,8 +21,8 @@ describe("analytics calculations", () => {
     const to = new Date("2026-07-20T00:00:00.000Z")
 
     expect(getPreviousRange(from, to)).toEqual({
-      from: new Date("2026-06-30T00:00:00.000Z"),
-      to: from,
+      from: new Date("2026-06-29T23:59:59.999Z"),
+      to: new Date("2026-07-09T23:59:59.999Z"),
     })
   })
 })
