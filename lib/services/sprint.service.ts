@@ -85,8 +85,8 @@ async function buildContentContext(projectId: string): Promise<string> {
 
 /**
  * Generates (or regenerates) the sprint for the week containing `now`.
- * Always overwrites the existing sprint for that week — sprints are a live
- * weekly plan, not versioned artifacts like AiArtifact.
+ * Regeneration preserves existing tasks and completion history.
+ * New tasks are appended only if their normalized title/category is new.
  */
 export async function generateSprint(
   project: Project,
@@ -139,9 +139,18 @@ export async function generateSprint(
       update: { aiSummary: data.weekSummary, weekEnd },
     })
 
-    await tx.sprintTask.deleteMany({ where: { sprintId: saved.id } })
+    const existing = await tx.sprintTask.findMany({ where: { sprintId: saved.id } })
+    const taskKey = (t: { title: string; category: string }) =>
+      JSON.stringify([t.title.trim().replace(/\s+/g, " ").toLowerCase(), t.category.trim().toLowerCase()])
+    const known = new Set(existing.map(taskKey))
+    const newTasks = data.tasks.filter(t => {
+      const key = taskKey(t)
+      if (known.has(key)) return false
+      known.add(key)
+      return true
+    })
     await tx.sprintTask.createMany({
-      data: data.tasks.map((t) => ({
+      data: newTasks.map((t) => ({
         sprintId: saved.id,
         title: t.title,
         description: t.description,
