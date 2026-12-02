@@ -282,7 +282,7 @@ export function AnalyticsView({
             Данные автоматически импортируются из Яндекс.Метрики
             {metrikaIntegration.lastSyncAt &&
               ` · Обновлено ${new Date(metrikaIntegration.lastSyncAt).toLocaleDateString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`}
-            {" · Расходы и выручка вносятся вручную."}
+            {" · Импортируются визиты по дням. Лиды, клики, показы, расходы и выручка вносятся отдельно."}
           </p>
           <button
             onClick={handleMetrikaSync}

@@ -100,7 +100,7 @@ export async function syncNow(projectId: string): Promise<ActionResult<{ synced:
   const integration = await prisma.yandexMetrikaIntegration.findUnique({
     where: { projectId },
   })
-  if (!integration) return { success: false, error: "Интеграция не найдена" }
+  if (!integration?.isActive) return { success: false, error: "Интеграция не найдена или отключена" }
 
   try {
     const result = await syncYandexMetrika(integration)
