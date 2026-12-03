@@ -2,6 +2,7 @@
 
 import { auth } from "@/auth"
 import { randomUUID } from "node:crypto"
+import { requireProvider } from "@/lib/ai/provider-config"
 import { trackAiAttempt } from "@/lib/ai/usage-context"
 import { canGenerateAi } from "@/lib/gates"
 import { GEMINI_MODEL } from "@/lib/ai/gemini-client"
@@ -159,6 +160,7 @@ ${context}
 
   try {
     if (process.env.AI_PROVIDER === "gemini") {
+      requireProvider("gemini")
       const transcript = history.map((m) => `${m.role === "user" ? "Пользователь" : "Ассистент"}: ${m.content}`).join("\n")
       const reply = await trackAiAttempt({ ...attempt, provider: "gemini", model: GEMINI_MODEL }, () => generateTextWithGemini({
         system: systemPrompt,
@@ -168,6 +170,7 @@ ${context}
       return { success: true, reply }
     }
 
+    requireProvider("openai")
     const reply = await trackAiAttempt({ ...attempt, provider: "openai", model: "gpt-5.4-mini" }, () => generateTextWithOpenAI({
       system: systemPrompt,
       messages: [

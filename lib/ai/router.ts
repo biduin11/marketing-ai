@@ -7,6 +7,7 @@ import { generateStructuredWithOpenAI } from "@/lib/ai/generate-with-openai"
 import { generateStructuredWithGemini } from "@/lib/ai/generate-with-gemini"
 import { generateStructuredWithClaudeHub } from "@/lib/ai/generate-with-claudehub"
 import { classifyError } from "@/lib/ai/errors"
+import { isProviderConfigured, AI_NOT_CONFIGURED } from "@/lib/ai/provider-config"
 
 export type { AIProvider }
 
@@ -118,6 +119,20 @@ export async function routeAI<T extends z.ZodType>(
   const requestId = randomUUID()
   const context = { requestId, userId: request.userId, projectId: request.projectId, task: request.task, plan: request.plan }
 
+  const fallbackModel = task.provider === "anthropic" ? "claude-sonnet-4.6" : request.plan === "FREE" ? "deepseek-v4-flash" : "gpt-5.4"
+  const callFallback = () => generateStructuredWithClaudeHub({
+    originalProvider: task.provider, plan: request.plan, system: request.system,
+    user: request.prompt, schema: request.schema, maxTokens: request.maxTokens,
+  })
+
+  // No request dispatched and no quota reserved if neither provider is configured.
+  if (!isProviderConfigured(task.provider)) {
+    if (!isProviderConfigured("claudehub")) throw new Error(AI_NOT_CONFIGURED)
+    // The configured alternative is the first actual attempt, not a second reservation.
+    const result = await trackAiAttempt({ ...context, provider: "claudehub", model: fallbackModel, isFallback: false }, callFallback)
+    return { data: result.data, model: result.model, provider: "claudehub", usedFallback: true, executionTime: Date.now() - start }
+  }
+
   try {
     const result = await trackAiAttempt({ ...context, provider: task.provider, model: task.model, isFallback: false }, () => callProvider(task.provider, {
       model: task.model,
@@ -146,7 +161,7 @@ export async function routeAI<T extends z.ZodType>(
     const { fallbackEligible, reason } = classifyError(error)
     const executionTime = Date.now() - start
 
-    if (!fallbackEligible) {
+    if (!fallbackEligible || !isProviderConfigured("claudehub")) {
       logRouterEvent({
         task: request.task,
         provider: task.provider,

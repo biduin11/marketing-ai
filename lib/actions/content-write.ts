@@ -2,6 +2,7 @@
 
 import { auth } from "@/auth"
 import { randomUUID } from "node:crypto"
+import { requireProvider } from "@/lib/ai/provider-config"
 import { trackAiAttempt } from "@/lib/ai/usage-context"
 import { prisma } from "@/lib/prisma"
 import { generateTextWithOpenAI } from "@/lib/ai/generate-with-openai"
@@ -99,6 +100,7 @@ ${type === "email" ? `- Тема письма: дай вариант темы в
 Пиши по-русски. Готовый текст — сразу, без вступлений.`
 
   try {
+    requireProvider("openai")
     const text = await trackAiAttempt({ requestId: randomUUID(), userId: session.user.id, projectId, task: "CONTENT_WRITE", plan: gate.plan, provider: "openai", model: "gpt-5.4-mini", isFallback: false }, () => generateTextWithOpenAI({
       messages: [{ role: "user", content: prompt }],
       maxTokens: 2000,
