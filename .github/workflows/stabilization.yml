@@ -44,7 +44,7 @@ jobs:
       contents: read
     services:
       postgres:
-        image: postgres:17
+        image: pgvector/pgvector:pg17
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -74,6 +74,13 @@ jobs:
       - name: Initialize disposable PostgreSQL schema
         run: |
           test "$DATABASE_URL" = "postgresql://ci:ci@127.0.0.1:5432/marketing_ci"
+          node --input-type=module -e '
+            import { Client } from "pg";
+            const db = new Client({ connectionString: process.env.DATABASE_URL });
+            await db.connect();
+            try { await db.query("CREATE EXTENSION IF NOT EXISTS vector"); }
+            finally { await db.end(); }
+          '
           npx prisma db push --url "$DATABASE_URL"
           node --input-type=module -e '
             import { Client } from "pg";
