@@ -18,12 +18,16 @@ const globalForAnthropic = globalThis as unknown as {
 // Optional provider credentials are checked only when that provider is used.
 let anthropicClient: Anthropic | undefined
 
+export function normalizeAnthropicBaseURL(value: string | undefined): string | undefined {
+  return value?.trim().replace(/\/+$/, "").replace(/\/v1$/, "") || undefined
+}
+
 export function getAnthropicClient(): Anthropic {
   const apiKey = process.env.ANTHROPIC_API_KEY?.trim()
   if (!apiKey) throw new Error("ANTHROPIC_API_KEY is not set")
   anthropicClient ??= globalForAnthropic.anthropic ?? new Anthropic({
     apiKey,
-    baseURL: process.env.ANTHROPIC_BASE_URL || undefined,
+    baseURL: normalizeAnthropicBaseURL(process.env.ANTHROPIC_BASE_URL),
   })
   if (process.env.NODE_ENV !== "production") globalForAnthropic.anthropic = anthropicClient
   return anthropicClient

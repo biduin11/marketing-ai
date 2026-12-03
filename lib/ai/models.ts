@@ -48,32 +48,32 @@ export const AI_TASKS = {
   COMPANY_ANALYSIS: {
     requiresSearch: false,
     byPlan: {
-      FREE: { provider: "anthropic", model: "claude-haiku-4-5" },
-      PRO: { provider: "anthropic", model: "claude-sonnet-4-6" },
+      FREE: { provider: "anthropic", model: "claude-sonnet-5" },
+      PRO: { provider: "anthropic", model: "claude-sonnet-5" },
       MAX: { provider: "anthropic", model: "claude-opus-4-8" },
     },
   },
   SWOT: {
     requiresSearch: false,
     byPlan: {
-      FREE: { provider: "anthropic", model: "claude-haiku-4-5" },
-      PRO: { provider: "anthropic", model: "claude-sonnet-4-6" },
+      FREE: { provider: "anthropic", model: "claude-sonnet-5" },
+      PRO: { provider: "anthropic", model: "claude-sonnet-5" },
       MAX: { provider: "anthropic", model: "claude-opus-4-8" },
     },
   },
   STRATEGY: {
     requiresSearch: false,
     byPlan: {
-      FREE: { provider: "anthropic", model: "claude-haiku-4-5" },
-      PRO: { provider: "anthropic", model: "claude-sonnet-4-6" },
+      FREE: { provider: "anthropic", model: "claude-sonnet-5" },
+      PRO: { provider: "anthropic", model: "claude-sonnet-5" },
       MAX: { provider: "anthropic", model: "claude-opus-4-8" },
     },
   },
   POSITIONING: {
     requiresSearch: false,
     byPlan: {
-      FREE: { provider: "anthropic", model: "claude-haiku-4-5" },
-      PRO: { provider: "anthropic", model: "claude-sonnet-4-6" },
+      FREE: { provider: "anthropic", model: "claude-sonnet-5" },
+      PRO: { provider: "anthropic", model: "claude-sonnet-5" },
       MAX: { provider: "anthropic", model: "claude-opus-4-8" },
     },
   },
@@ -83,7 +83,7 @@ export const AI_TASKS = {
     requiresSearch: true,
     byPlan: {
       FREE: null,
-      PRO: { provider: "anthropic", model: "claude-sonnet-4-6" },
+      PRO: { provider: "anthropic", model: "claude-sonnet-5" },
       MAX: { provider: "anthropic", model: "claude-opus-4-8" },
     },
   },
@@ -91,7 +91,7 @@ export const AI_TASKS = {
     requiresSearch: true,
     byPlan: {
       FREE: null,
-      PRO: { provider: "anthropic", model: "claude-sonnet-4-6" },
+      PRO: { provider: "anthropic", model: "claude-sonnet-5" },
       MAX: { provider: "anthropic", model: "claude-opus-4-8" },
     },
   },
@@ -99,7 +99,7 @@ export const AI_TASKS = {
     requiresSearch: true,
     byPlan: {
       FREE: null,
-      PRO: { provider: "anthropic", model: "claude-sonnet-4-6" },
+      PRO: { provider: "anthropic", model: "claude-sonnet-5" },
       MAX: { provider: "anthropic", model: "claude-opus-4-8" },
     },
   },
