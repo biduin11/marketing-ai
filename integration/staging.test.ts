@@ -20,19 +20,30 @@ const rateKeys: string[] = []
 
 beforeAll(async () => {
   const url = process.env.STAGING_DATABASE_URL
+  const ephemeral = process.env.RUN_EPHEMERAL_INTEGRATION === "1"
   if (!url || process.env.RUN_STAGING_INTEGRATION !== "1") throw new Error("Explicit staging opt-in and STAGING_DATABASE_URL are required")
   const parsed = new URL(url)
-  if (parsed.hostname !== expectedHost && parsed.hostname !== expectedHost.replace(".c-", "-pooler.c-")) throw new Error("Refusing non-staging database hostname")
-  // Preserve strict TLS verification and avoid a future pg SSL semantics change.
-  parsed.searchParams.set("sslmode", "verify-full")
-  parsed.searchParams.delete("uselibpqcompat")
+  if (ephemeral) {
+    // Only the disposable PostgreSQL service on the GitHub-hosted CI runner.
+    if (process.env.GITHUB_ACTIONS !== "true" || url !== "postgresql://ci:ci@127.0.0.1:5432/marketing_ci") {
+      throw new Error("Refusing non-ephemeral CI connection")
+    }
+  } else {
+    if (parsed.hostname !== expectedHost && parsed.hostname !== expectedHost.replace(".c-", "-pooler.c-")) throw new Error("Refusing non-staging database hostname")
+    parsed.searchParams.set("sslmode", "verify-full")
+    parsed.searchParams.delete("uselibpqcompat")
+  }
   vi.stubEnv("DATABASE_URL", parsed.toString())
   vi.stubEnv("AUTH_SECRET", secret)
   vi.stubEnv("VERCEL", "0")
   const { prisma } = await import("@/lib/prisma")
   db = prisma
-  const rows = await db.$queryRaw<{ branch: string; project: string }[]>`SELECT current_setting('neon.branch_id', true) AS branch, current_setting('neon.project_id', true) AS project`
-  if (rows[0]?.branch !== expectedBranch || rows[0]?.project !== expectedProject) throw new Error("Refusing to write to non-staging branch")
+  const rows = await db.$queryRaw<{ branch: string | null; project: string | null; database: string }[]>`SELECT current_setting('neon.branch_id', true) AS branch, current_setting('neon.project_id', true) AS project, current_database() AS database`
+  if (ephemeral) {
+    if (rows[0]?.database !== "marketing_ci" || rows[0]?.branch || rows[0]?.project) throw new Error("Refusing non-ephemeral database")
+  } else if (rows[0]?.branch !== expectedBranch || rows[0]?.project !== expectedProject) {
+    throw new Error("Refusing to write to non-staging branch")
+  }
   verified = true
   const usage = await import("@/lib/ai/usage-context")
   track = usage.trackAiAttempt
