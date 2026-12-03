@@ -184,7 +184,7 @@ export function AnalyticsCards({
         const points = timeSeries.map((p) => p[card.sparkKey])
         const sparkValues = card.key !== "romi" && points.every((p): p is number => typeof p === "number") ? points : []
         const delta = deltas[card.key]
-        const compLabel = "vs пред. период"
+        const compLabel = delta == null ? "Нет сопоставимых данных" : "vs пред. период"
         return (
           <div
             key={card.key}

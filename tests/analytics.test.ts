@@ -3,6 +3,7 @@ import {
   computeDelta,
   sumKnown,
   getPreviousRange,
+  anomalyCoverage,
 } from "../lib/services/analytics.service"
 
 describe("analytics calculations", () => {
@@ -34,4 +35,15 @@ describe("factual totals", () => {
     expect(sumKnown([0, 0])).toBe(0)
     expect(sumKnown([10, 5])).toBe(15)
   })
+})
+
+it("requires ten completed days from the same non-imported channel", () => {
+  const now = new Date("2026-07-20T12:00:00Z")
+  type Metric = Parameters<typeof anomalyCoverage>[0][number]
+  const rows = Array.from({ length: 10 }, (_, i) => ({
+    channel: "Test", date: new Date(Date.UTC(2026, 6, 10 + i)),
+  } as Metric))
+  expect(anomalyCoverage(rows.slice(0, 9), now)).toBe(0)
+  expect(anomalyCoverage(rows, now)).toBe(1)
+  expect(anomalyCoverage(rows.map(r => ({ ...r, channel: "Метрика: Test" })), now)).toBe(0)
 })

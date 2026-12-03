@@ -279,41 +279,34 @@ export interface AnomalyItem {
   severity: "critical" | "warning" | "positive"
 }
 
+// Use completed UTC calendar days, matching the stored daily metric dates.
+function anomalyWindows(metrics: Metric[], now: Date) {
+  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
+  const day = 86_400_000
+  const recentFrom = new Date(today.getTime() - 3 * day)
+  const baselineFrom = new Date(today.getTime() - 10 * day)
+  const groups = new Map<string, { r: Metric[]; b: Metric[] }>()
+  for (const m of metrics) {
+    if (m.channel.startsWith("Метрика: ")) continue
+    const d = new Date(m.date)
+    if (d < baselineFrom || d >= today || !Number.isFinite(d.getTime())) continue
+    const group = groups.get(m.channel) ?? { r: [], b: [] }
+    if (d >= recentFrom) group.r.push(m)
+    else group.b.push(m)
+    groups.set(m.channel, group)
+  }
+  const days = (rows: Metric[]) => new Set(rows.map(m => new Date(m.date).toISOString().slice(0, 10))).size
+  return [...groups.entries()].filter(([, { r, b }]) => days(r) === 3 && days(b) === 7)
+}
+
+export function anomalyCoverage(metrics: Metric[], now = new Date()): number {
+  return anomalyWindows(metrics, now).length
+}
+
 export function computeAnomalies(metrics: Metric[]): AnomalyItem[] {
-  const now = new Date()
-
-  const today = new Date(now)
-  today.setHours(0, 0, 0, 0)
-  const recentFrom = new Date(now)
-  recentFrom.setDate(now.getDate() - 3)
-  recentFrom.setHours(0, 0, 0, 0)
-
-  const baselineFrom = new Date(now)
-  baselineFrom.setDate(now.getDate() - 10)
-  baselineFrom.setHours(0, 0, 0, 0)
-
-  const recent = metrics.filter((m) => {
-    const d = m.date instanceof Date ? m.date : new Date(m.date)
-    return d >= recentFrom && d < today
-  })
-  const baseline = metrics.filter((m) => {
-    const d = m.date instanceof Date ? m.date : new Date(m.date)
-    return d >= baselineFrom && d < recentFrom
-  })
-
-  if (recent.length === 0 || baseline.length === 0) return []
-
-  const channels = [...new Set(metrics.map((m) => m.channel))]
   const anomalies: AnomalyItem[] = []
   const THRESHOLD = 25
-
-  for (const channel of channels) {
-    const r = recent.filter((m) => m.channel === channel)
-    const b = baseline.filter((m) => m.channel === channel)
-    if (channel.startsWith("Метрика: ")) continue
-    const days = (rows: Metric[]) => new Set(rows.map(m => new Date(m.date).toISOString().slice(0, 10))).size
-    if (days(r) !== 3 || days(b) !== 7) continue
-
+  for (const [channel, { r, b }] of anomalyWindows(metrics, new Date())) {
     const rSpend = r.reduce((s, m) => s + m.spend, 0)
     const bSpend = b.reduce((s, m) => s + m.spend, 0)
     const rLeads = r.reduce((s, m) => s + m.leads, 0)

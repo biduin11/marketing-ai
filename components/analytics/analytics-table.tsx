@@ -72,13 +72,13 @@ export function AnalyticsTable({ channels }: AnalyticsTableProps) {
   const maxRomi = Math.max(...channels.map((c) => c.finance.romi ?? 0), 1)
 
   return (
-    <div className="rounded-2xl border border-border bg-card shadow-sm">
+    <div className="min-w-0 rounded-2xl border border-border bg-card shadow-sm">
       <div className="border-b border-border px-5 py-4">
         <h3 className="text-sm font-medium text-foreground">
           Эффективность по каналам
         </h3>
       </div>
-      <div className="overflow-x-auto">
+      <div className="max-w-full overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border bg-muted">

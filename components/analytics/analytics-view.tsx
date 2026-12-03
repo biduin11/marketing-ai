@@ -38,6 +38,7 @@ import {
   computeAttribution,
   computeHealthScore,
   computeAnomalies,
+  anomalyCoverage,
   filterByRange,
   getPreviousRange,
 } from "@/lib/services/analytics.service"
@@ -146,6 +147,7 @@ export function AnalyticsView({
   const attribution = useMemo(() => computeAttribution(channelBreakdown), [channelBreakdown])
   const healthScore = useMemo(() => computeHealthScore(summary, channelBreakdown), [summary, channelBreakdown])
   const anomalies = useMemo(() => computeAnomalies(metrics), [metrics])
+  const coverage = useMemo(() => anomalyCoverage(metrics), [metrics])
   const monthSpend = useMemo(() => {
     const now = new Date()
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
@@ -226,7 +228,7 @@ export function AnalyticsView({
       : "—"
 
   return (
-    <div className="relative space-y-5 pb-20">
+    <div className="relative min-w-0 space-y-5 pb-20">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -234,7 +236,7 @@ export function AnalyticsView({
           <p className="text-sm text-muted-foreground">
             {formatDateRu(from)} — {formatDateRu(to)}
             <span className="ml-3 text-muted-foreground/60">
-              Сравнить: {formatDateRu(prevFrom)} — {formatDateRu(prevTo)}
+              {previous.length ? `Сравнить: ${formatDateRu(prevFrom)} — ${formatDateRu(prevTo)}` : "Нет данных предыдущего периода"}
             </span>
           </p>
         </div>
@@ -331,13 +333,13 @@ export function AnalyticsView({
             <AnalyticsCards summary={summary} deltas={deltas} timeSeries={timeSeries} />
             {budget && budget > 0 ? (
               <div className="grid gap-5 lg:grid-cols-2">
-                <AnalyticsAnomalies anomalies={anomalies} />
+                <AnalyticsAnomalies anomalies={anomalies} coverage={coverage} />
                 <AnalyticsBudgetPacing monthlyBudget={budget} monthSpend={monthSpend} />
               </div>
             ) : (
-              <AnalyticsAnomalies anomalies={anomalies} />
+              <AnalyticsAnomalies anomalies={anomalies} coverage={coverage} />
             )}
-            <div className="grid gap-5 lg:grid-cols-[1fr_420px]">
+            <div className="grid gap-5">
               <div className="space-y-5">
                 <AnalyticsChart data={timeSeries} />
                 <AnalyticsFunnel steps={funnelSteps} conversionRate={convRate} avgCheck={avgCheckLabel} />
