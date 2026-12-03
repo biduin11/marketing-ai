@@ -57,12 +57,16 @@ export function ClientAccessSection({
   const [isPending, startTransition] = useTransition()
 
   function linkFor(token: string): string {
-    return `${appUrl}/client/${token}`
+    return `${appUrl.replace(/\/+$/, "")}/client/${token}`
   }
 
-  function copyLink(token: string) {
-    navigator.clipboard.writeText(linkFor(token))
-    toast.success("Ссылка скопирована")
+  async function copyLink(token: string) {
+    try {
+      await navigator.clipboard.writeText(linkFor(token))
+      toast.success("Ссылка скопирована")
+    } catch {
+      toast.error("Не удалось скопировать ссылку")
+    }
   }
 
   function openCreate() {
@@ -87,7 +91,7 @@ export function ClientAccessSection({
       }
       setAccesses((prev) => [result.data, ...prev])
       setDialogOpen(false)
-      copyLink(result.data.token)
+      await copyLink(result.data.token)
     } catch {
       toast.error("Не удалось создать ссылку")
     } finally {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { Metric } from "@prisma/client"
-import { computeFinancialMetrics } from "../lib/services/analytics.service"
+import { computeFinancialMetrics, computeSummary, computeChannelTimeSeries } from "../lib/services/analytics.service"
 
 const metric = (overrides: Partial<Metric> = {}): Metric => ({
   id: "m", projectId: "p", channel: "Test", date: new Date("2026-07-01"),
@@ -22,4 +22,20 @@ describe("financial facts", () => {
   it("does not let visits-only imports invalidate financial facts", () => {
     expect(computeFinancialMetrics([metric(), metric({ channel: "Метрика: direct", spend: 0, revenue: 0, newCustomers: null, grossProfit: null })]).romi).toBe(150)
   })
+})
+
+it("keeps manual sales and profit when visit-only imports coexist, without double-counting visits", () => {
+  const imported = metric({ channel: "Метрика: direct", spend: 0, revenue: 0, leads: 0, clicks: 0, impressions: 0, sales: null, newCustomers: null, grossProfit: null, visits: 50 })
+  const summary = computeSummary([metric(), imported])
+  expect(summary.totalSales).toBe(3)
+  expect(summary.totalNewCustomers).toBe(2)
+  expect(summary.totalGrossProfit).toBe(250)
+  expect(summary.totalVisits).toBeNull()
+  expect(computeSummary([imported]).totalVisits).toBe(50)
+})
+
+it("supports arbitrary channel names without changing the result prototype", () => {
+  const result = computeChannelTimeSeries([metric({ channel: "__proto__" })])
+  expect(Object.hasOwn(result, "__proto__")).toBe(true)
+  expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
 })

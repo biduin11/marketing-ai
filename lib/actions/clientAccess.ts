@@ -1,6 +1,7 @@
 "use server"
 
 import { z } from "zod"
+import { randomBytes } from "node:crypto"
 import { revalidatePath } from "next/cache"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
@@ -89,6 +90,7 @@ export async function createClientAccess(
   const access = await prisma.clientAccess.create({
     data: {
       projectId: project.id,
+      token: randomBytes(32).toString("base64url"),
       clientName: clientName?.trim() || null,
       clientEmail: clientEmail?.trim() || null,
       expiresAt,
@@ -144,17 +146,14 @@ export type ClientDashboardData = {
 
 /** Public lookup — no auth. Validates token liveness and records the visit. */
 export async function getProjectByToken(token: string): Promise<ClientDashboardData | null> {
+  if (typeof token !== "string" || !/^[A-Za-z0-9_-]{20,128}$/.test(token)) return null
+  const now = new Date()
   const access = await prisma.clientAccess.findUnique({
     where: { token },
     include: { project: true },
   })
   if (!access || !access.isActive) return null
-  if (access.expiresAt && access.expiresAt < new Date()) return null
-
-  await prisma.clientAccess.update({
-    where: { id: access.id },
-    data: { lastVisitAt: new Date() },
-  })
+  if (access.expiresAt && access.expiresAt <= now) return null
 
   const { project } = access
 
@@ -173,7 +172,7 @@ export async function getProjectByToken(token: string): Promise<ClientDashboardD
     prisma.metric.findMany({
       where: {
         projectId: project.id,
-        date: { gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1) },
+        date: { gte: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)), lte: now },
       },
     }),
   ])
@@ -213,7 +212,13 @@ export async function getProjectByToken(token: string): Promise<ClientDashboardD
     }
   }
 
-  const updatedAt = [companyArtifact?.createdAt, strategyArtifact?.createdAt, project.updatedAt]
+  const visit = await prisma.clientAccess.updateMany({
+    where: { id: access.id, isActive: true, OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
+    data: { lastVisitAt: new Date() },
+  })
+  if (visit.count !== 1) return null
+
+  const updatedAt = [companyArtifact?.createdAt, strategyArtifact?.createdAt, project.updatedAt, ...monthMetrics.map(m => m.updatedAt)]
     .filter((d): d is Date => d != null)
     .sort((a, b) => b.getTime() - a.getTime())[0]
 

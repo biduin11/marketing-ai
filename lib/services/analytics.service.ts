@@ -96,6 +96,8 @@ export function computeFinancialMetrics(metrics: Metric[]): FinancialMetrics {
 }
 
 export function computeSummary(metrics: Metric[]): MetricSummary {
+  const manual = metrics.filter(m => !m.channel.startsWith("Метрика: "))
+  const imported = metrics.filter(m => m.channel.startsWith("Метрика: "))
   const totalSpend = metrics.reduce((s, m) => s + m.spend, 0)
   const totalRevenue = metrics.reduce((s, m) => s + m.revenue, 0)
   const totalLeads = metrics.reduce((s, m) => s + m.leads, 0)
@@ -108,10 +110,11 @@ export function computeSummary(metrics: Metric[]): MetricSummary {
     totalLeads,
     totalClicks,
     totalImpressions,
-    totalSales: sumKnown(metrics.map(m => m.sales)),
-    totalVisits: sumKnown(metrics.map(m => m.visits)),
-    totalNewCustomers: sumKnown(metrics.map(m => m.newCustomers)),
-    totalGrossProfit: sumKnown(metrics.map(m => m.grossProfit)),
+    totalSales: sumKnown(manual.map(m => m.sales)),
+    // Mixed visit sources may overlap or cover different channels. Do not combine without reconciliation.
+    totalVisits: imported.length && manual.length ? null : sumKnown(metrics.map(m => m.visits)),
+    totalNewCustomers: sumKnown(manual.map(m => m.newCustomers)),
+    totalGrossProfit: sumKnown(manual.map(m => m.grossProfit)),
     finance: computeFinancialMetrics(metrics),
     roi: calcRoi(totalSpend, totalRevenue),
     romi: calcRoi(totalSpend, totalRevenue),
@@ -230,11 +233,7 @@ export function computeChannelTimeSeries(metrics: Metric[]): Record<string, Time
     arr.push(m)
     byChannel.set(m.channel, arr)
   }
-  const result: Record<string, TimeSeriesPoint[]> = {}
-  for (const [channel, rows] of byChannel) {
-    result[channel] = computeTimeSeries(rows)
-  }
-  return result
+  return Object.fromEntries([...byChannel].map(([channel, rows]) => [channel, computeTimeSeries(rows)]))
 }
 
 export function computeAttribution(channels: ChannelMetrics[]): AttributionData[] {
