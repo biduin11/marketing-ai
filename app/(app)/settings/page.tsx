@@ -27,6 +27,9 @@ export default async function SettingsPage() {
   const yandexMetrikaIntegration = activeProjectId
     ? await getYandexMetrikaIntegration(activeProjectId)
     : null
+  const appUrl = process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : getAppUrl()
 
   return (
     <SettingsView
@@ -40,7 +43,7 @@ export default async function SettingsPage() {
       channels={channels}
       clientAccesses={clientAccesses}
       yandexMetrikaIntegration={yandexMetrikaIntegration}
-      appUrl={getAppUrl()}
+      appUrl={appUrl}
     />
   )
 }
