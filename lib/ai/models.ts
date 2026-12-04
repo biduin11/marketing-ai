@@ -32,6 +32,8 @@ export type { PlanName }
 
 export type AIProvider = "anthropic" | "openai" | "gemini" | "claudehub"
 
+export const OPENAI_FAST_MODEL = "gpt-6-luna"
+
 interface TaskModelConfig {
   /** Only anthropic/openai — gemini/claudehub are fallback-only, never a task's primary provider (see routeAI in lib/ai/router.ts). */
   provider: Extract<AIProvider, "anthropic" | "openai">
@@ -108,7 +110,7 @@ export const AI_TASKS = {
   CJM: {
     requiresSearch: false,
     byPlan: {
-      FREE: { provider: "openai", model: "gpt-5.4-mini" },
+      FREE: { provider: "openai", model: OPENAI_FAST_MODEL },
       PRO: { provider: "openai", model: "gpt-6.1-sol" },
       MAX: { provider: "openai", model: "gpt-5.6-sol" },
     },
@@ -116,7 +118,7 @@ export const AI_TASKS = {
   AUDIENCE: {
     requiresSearch: false,
     byPlan: {
-      FREE: { provider: "openai", model: "gpt-5.4-mini" },
+      FREE: { provider: "openai", model: OPENAI_FAST_MODEL },
       PRO: { provider: "openai", model: "gpt-6.1-sol" },
       MAX: { provider: "openai", model: "gpt-5.6-sol" },
     },
@@ -124,7 +126,7 @@ export const AI_TASKS = {
   PRODUCT: {
     requiresSearch: false,
     byPlan: {
-      FREE: { provider: "openai", model: "gpt-5.4-mini" },
+      FREE: { provider: "openai", model: OPENAI_FAST_MODEL },
       PRO: { provider: "openai", model: "gpt-6.1-sol" },
       MAX: { provider: "openai", model: "gpt-5.6-sol" },
     },
@@ -132,7 +134,7 @@ export const AI_TASKS = {
   BRIEFS: {
     requiresSearch: false,
     byPlan: {
-      FREE: { provider: "openai", model: "gpt-5.4-mini" },
+      FREE: { provider: "openai", model: OPENAI_FAST_MODEL },
       PRO: { provider: "openai", model: "gpt-6.1-sol" },
       MAX: { provider: "openai", model: "gpt-5.5" },
     },
@@ -140,7 +142,7 @@ export const AI_TASKS = {
   EXPRESS_AUDIT: {
     requiresSearch: false,
     byPlan: {
-      FREE: { provider: "openai", model: "gpt-5.4-mini" },
+      FREE: { provider: "openai", model: OPENAI_FAST_MODEL },
       PRO: { provider: "openai", model: "gpt-6.1-sol" },
       MAX: { provider: "openai", model: "gpt-5.5" },
     },
@@ -150,56 +152,56 @@ export const AI_TASKS = {
   PLATFORM_UTP: {
     requiresSearch: false,
     byPlan: {
-      FREE: { provider: "openai", model: "gpt-5.4-mini" },
-      PRO: { provider: "openai", model: "gpt-5.4-mini" },
+      FREE: { provider: "openai", model: OPENAI_FAST_MODEL },
+      PRO: { provider: "openai", model: OPENAI_FAST_MODEL },
       MAX: { provider: "openai", model: "gpt-6.1-sol" },
     },
   },
   SPRINT: {
     requiresSearch: false,
     byPlan: {
-      FREE: { provider: "openai", model: "gpt-5.4-mini" },
-      PRO: { provider: "openai", model: "gpt-5.4-mini" },
+      FREE: { provider: "openai", model: OPENAI_FAST_MODEL },
+      PRO: { provider: "openai", model: OPENAI_FAST_MODEL },
       MAX: { provider: "openai", model: "gpt-6.1-sol" },
     },
   },
   OFFERS: {
     requiresSearch: false,
     byPlan: {
-      FREE: { provider: "openai", model: "gpt-5.4-mini" },
-      PRO: { provider: "openai", model: "gpt-5.4-mini" },
+      FREE: { provider: "openai", model: OPENAI_FAST_MODEL },
+      PRO: { provider: "openai", model: OPENAI_FAST_MODEL },
       MAX: { provider: "openai", model: "gpt-6.1-sol" },
     },
   },
   CONTENT_PLAN: {
     requiresSearch: false,
     byPlan: {
-      FREE: { provider: "openai", model: "gpt-5.4-mini" },
-      PRO: { provider: "openai", model: "gpt-5.4-mini" },
+      FREE: { provider: "openai", model: OPENAI_FAST_MODEL },
+      PRO: { provider: "openai", model: OPENAI_FAST_MODEL },
       MAX: { provider: "openai", model: "gpt-6.1-sol" },
     },
   },
   DIRECTOR: {
     requiresSearch: false,
     byPlan: {
-      FREE: { provider: "openai", model: "gpt-5.4-mini" },
-      PRO: { provider: "openai", model: "gpt-5.4-mini" },
+      FREE: { provider: "openai", model: OPENAI_FAST_MODEL },
+      PRO: { provider: "openai", model: OPENAI_FAST_MODEL },
       MAX: { provider: "openai", model: "gpt-6.1-sol" },
     },
   },
   REPORT: {
     requiresSearch: false,
     byPlan: {
-      FREE: { provider: "openai", model: "gpt-5.4-mini" },
-      PRO: { provider: "openai", model: "gpt-5.4-mini" },
+      FREE: { provider: "openai", model: OPENAI_FAST_MODEL },
+      PRO: { provider: "openai", model: OPENAI_FAST_MODEL },
       MAX: { provider: "openai", model: "gpt-6.1-sol" },
     },
   },
   PERIOD_COMPARISON: {
     requiresSearch: false,
     byPlan: {
-      FREE: { provider: "openai", model: "gpt-5.4-mini" },
-      PRO: { provider: "openai", model: "gpt-5.4-mini" },
+      FREE: { provider: "openai", model: OPENAI_FAST_MODEL },
+      PRO: { provider: "openai", model: OPENAI_FAST_MODEL },
       MAX: { provider: "openai", model: "gpt-6.1-sol" },
     },
   },

@@ -27,6 +27,30 @@ import { runReport } from "@/lib/actions/ai"
 import type { ExecutiveReport } from "@/lib/ai/schemas/executiveReport"
 import { cn } from "@/lib/utils"
 
+const PDF_FONT = "NotoSans"
+const PDF_FONT_REGULAR = "NotoSans-Regular.ttf"
+const PDF_FONT_BOLD = "NotoSans-Bold.ttf"
+
+async function loadPdfFont(fileName: string): Promise<string> {
+  const response = await fetch(`/fonts/noto-sans/${fileName}`)
+  if (!response.ok) throw new Error(`Could not load PDF font ${fileName}`)
+  const blob = await response.blob()
+
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      const data = reader.result
+      if (typeof data !== "string") {
+        reject(new Error(`Could not encode PDF font ${fileName}`))
+        return
+      }
+      resolve(data.slice(data.indexOf(",") + 1))
+    }
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(blob)
+  })
+}
+
 type SectionTone = "success" | "danger" | "warning" | "neutral"
 
 const SECTION_TONE: Record<
@@ -178,8 +202,16 @@ export function ReportsView({ projectId, weekly, monthly, quarterly }: ReportsVi
     if (!currentEntry) return
     setPdfLoading(true)
     try {
-      const { jsPDF } = await import("jspdf")
-      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" })
+      const [{ jsPDF }, regularFont, boldFont] = await Promise.all([
+        import("jspdf"),
+        loadPdfFont(PDF_FONT_REGULAR),
+        loadPdfFont(PDF_FONT_BOLD),
+      ])
+      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", putOnlyUsedFonts: true })
+      doc.addFileToVFS(PDF_FONT_REGULAR, regularFont)
+      doc.addFileToVFS(PDF_FONT_BOLD, boldFont)
+      doc.addFont(PDF_FONT_REGULAR, PDF_FONT, "normal")
+      doc.addFont(PDF_FONT_BOLD, PDF_FONT, "bold")
       const report = currentEntry.report
       const period = formatPeriod(from, to)
 
@@ -187,25 +219,25 @@ export function ReportsView({ projectId, weekly, monthly, quarterly }: ReportsVi
       const margin = 20
       const width = 170
 
-      doc.setFont("helvetica", "bold")
+      doc.setFont(PDF_FONT, "bold")
       doc.setFontSize(18)
       doc.text("Executive Report", margin, y)
       y += 8
 
-      doc.setFont("helvetica", "normal")
+      doc.setFont(PDF_FONT, "normal")
       doc.setFontSize(10)
       doc.setTextColor(107, 114, 128)
       doc.text(period, margin, y)
       y += 12
 
-      doc.setFont("helvetica", "bold")
+      doc.setFont(PDF_FONT, "bold")
       doc.setFontSize(14)
       doc.setTextColor(17, 17, 17)
       const headlineLines = doc.splitTextToSize(report.headline, width) as string[]
       doc.text(headlineLines, margin, y)
       y += headlineLines.length * 7 + 6
 
-      doc.setFont("helvetica", "normal")
+      doc.setFont(PDF_FONT, "normal")
       doc.setFontSize(10)
       doc.setTextColor(55, 65, 81)
       const summaryLines = doc.splitTextToSize(report.summary, width) as string[]
@@ -214,12 +246,12 @@ export function ReportsView({ projectId, weekly, monthly, quarterly }: ReportsVi
 
       function addSection(title: string, items: string[]) {
         if (y > 260) { doc.addPage(); y = 20 }
-        doc.setFont("helvetica", "bold")
+        doc.setFont(PDF_FONT, "bold")
         doc.setFontSize(11)
         doc.setTextColor(17, 17, 17)
         doc.text(title, margin, y)
         y += 6
-        doc.setFont("helvetica", "normal")
+        doc.setFont(PDF_FONT, "normal")
         doc.setFontSize(10)
         doc.setTextColor(55, 65, 81)
         for (const item of items) {

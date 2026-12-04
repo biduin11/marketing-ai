@@ -9,6 +9,7 @@ import { GEMINI_MODEL } from "@/lib/ai/gemini-client"
 import { prisma } from "@/lib/prisma"
 import { generateTextWithGemini } from "@/lib/ai/generate-with-gemini"
 import { generateTextWithOpenAI } from "@/lib/ai/generate-with-openai"
+import { OPENAI_FAST_MODEL } from "@/lib/ai/models"
 import { getLatestArtifact } from "@/lib/services/artifacts"
 import { listMetrics } from "@/lib/actions/metrics"
 import { computeSummary, computeChannelBreakdown, filterByRange } from "@/lib/services/analytics.service"
@@ -171,7 +172,7 @@ ${context}
     }
 
     requireProvider("openai")
-    const reply = await trackAiAttempt({ ...attempt, provider: "openai", model: "gpt-5.4-mini" }, () => generateTextWithOpenAI({
+    const reply = await trackAiAttempt({ ...attempt, provider: "openai", model: OPENAI_FAST_MODEL }, () => generateTextWithOpenAI({
       system: systemPrompt,
       messages: [
         ...history.map((m) => ({ role: m.role, content: m.content })),

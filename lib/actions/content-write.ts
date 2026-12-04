@@ -6,6 +6,7 @@ import { requireProvider } from "@/lib/ai/provider-config"
 import { trackAiAttempt } from "@/lib/ai/usage-context"
 import { prisma } from "@/lib/prisma"
 import { generateTextWithOpenAI } from "@/lib/ai/generate-with-openai"
+import { OPENAI_FAST_MODEL } from "@/lib/ai/models"
 import { getLatestArtifact } from "@/lib/services/artifacts"
 import { canGenerateAi } from "@/lib/gates"
 import { z } from "zod"
@@ -101,7 +102,7 @@ ${type === "email" ? `- Тема письма: дай вариант темы в
 
   try {
     requireProvider("openai")
-    const text = await trackAiAttempt({ requestId: randomUUID(), userId: session.user.id, projectId, task: "CONTENT_WRITE", plan: gate.plan, provider: "openai", model: "gpt-5.4-mini", isFallback: false }, () => generateTextWithOpenAI({
+    const text = await trackAiAttempt({ requestId: randomUUID(), userId: session.user.id, projectId, task: "CONTENT_WRITE", plan: gate.plan, provider: "openai", model: OPENAI_FAST_MODEL, isFallback: false }, () => generateTextWithOpenAI({
       messages: [{ role: "user", content: prompt }],
       maxTokens: 2000,
     }))

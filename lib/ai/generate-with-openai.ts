@@ -2,6 +2,7 @@ import { captureProviderUsage } from "@/lib/ai/usage-context"
 import { z } from "zod"
 import type OpenAI from "openai"
 import { getOpenAIClient, OPENAI_MODEL } from "@/lib/ai/client"
+import { OPENAI_FAST_MODEL } from "@/lib/ai/models"
 
 /**
  * Scans forward from `start` (an opening '{') for its matching '}', tracking
@@ -243,7 +244,7 @@ export async function generateTextWithOpenAI({
   system,
   messages,
   maxTokens = 2048,
-  model = "gpt-5.4-mini",
+  model = OPENAI_FAST_MODEL,
 }: GenerateTextWithOpenAIArgs): Promise<string> {
   const response = await getOpenAIClient().chat.completions.create({
     model,
