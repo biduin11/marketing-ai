@@ -1,12 +1,18 @@
 /**
- * Classifies provider errors as fallback-eligible (transient outages, or a
- * missing API key — absent config, not a code bug) or not (schema/model/
- * prompt bugs). Used by the Router to decide whether to retry on Gemini or
- * surface the error as-is to the developer.
+ * Allows the AI router to switch providers for transient outages, missing
+ * configuration, or an omitted result tool. Schema, model, and prompt errors
+ * are returned to the caller.
  */
 export interface ErrorClassification {
   fallbackEligible: boolean
   reason: string
+}
+
+export class MissingStructuredOutputError extends Error {
+  constructor() {
+    super("AI не вернул структурированный ответ")
+    this.name = "MissingStructuredOutputError"
+  }
 }
 
 const FALLBACK_STATUS = new Set([429, 500, 503, 504])
@@ -85,6 +91,10 @@ function getMessage(error: unknown): string {
 export function classifyError(error: unknown): ErrorClassification {
   const status = getStatus(error)
   const message = getMessage(error)
+
+  if (error instanceof MissingStructuredOutputError) {
+    return { fallbackEligible: true, reason: message }
+  }
 
   // Message content takes priority over HTTP status: Anthropic returns HTTP
   // 400 for "credit balance is too low", which is balance exhaustion, not a
