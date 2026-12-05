@@ -245,20 +245,42 @@ export function ReportsView({ projectId, weekly, monthly, quarterly }: ReportsVi
       y += summaryLines.length * 5 + 10
 
       function addSection(title: string, items: string[]) {
-        if (y > 260) { doc.addPage(); y = 20 }
+        const pageBottom = 270
+        const lineHeight = 5
+        const headingGap = 6
+        const linesBelowHeading = Math.floor((pageBottom - margin - headingGap) / lineHeight)
+        function nextPage() {
+          doc.addPage()
+          y = margin
+        }
+
+        doc.setFont(PDF_FONT, "normal")
+        doc.setFontSize(10)
+        const wrappedItems = items.map((item) => doc.splitTextToSize(`• ${item}`, width) as string[])
+        const firstItemLines = Math.min(wrappedItems[0]?.length ?? 0, linesBelowHeading)
+        if (y + headingGap + firstItemLines * lineHeight > pageBottom) nextPage()
+
         doc.setFont(PDF_FONT, "bold")
         doc.setFontSize(11)
         doc.setTextColor(17, 17, 17)
         doc.text(title, margin, y)
-        y += 6
+        y += headingGap
         doc.setFont(PDF_FONT, "normal")
         doc.setFontSize(10)
         doc.setTextColor(55, 65, 81)
-        for (const item of items) {
-          const lines = doc.splitTextToSize(`• ${item}`, width) as string[]
-          if (y + lines.length * 5 > 270) { doc.addPage(); y = 20 }
-          doc.text(lines, margin, y)
-          y += lines.length * 5 + 2
+        for (const [index, lines] of wrappedItems.entries()) {
+          if (index > 0 && y + lines.length * lineHeight > pageBottom) nextPage()
+
+          let start = 0
+          while (start < lines.length) {
+            if (y + lineHeight > pageBottom) nextPage()
+            const availableLines = Math.floor((pageBottom - y) / lineHeight)
+            const pageLines = lines.slice(start, start + availableLines)
+            doc.text(pageLines, margin, y)
+            y += pageLines.length * lineHeight
+            start += pageLines.length
+          }
+          y += 2
         }
         y += 4
       }
