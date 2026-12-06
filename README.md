@@ -117,3 +117,23 @@ npx prisma generate
 Приложение рассчитано на Vercel. Расписания cron находятся в
 `vercel.json`; все cron endpoints защищаются через `CRON_SECRET`.
 Переменные окружения для production задаются в настройках проекта Vercel.
+
+## AI Business Research
+
+Миграция `prisma/migrations/business_research.sql` добавляет черновики анкет, журнал
+генераций и кэш поисковых результатов. Примените её в целевой PostgreSQL до
+развёртывания приложения, затем выполните `npx prisma generate`. Существующие поля
+`Project` продолжают использоваться всеми маркетинговыми модулями.
+
+Для поиска на Pro и Max задайте `YANDEX_SEARCH_API_KEY` и `YANDEX_SEARCH_FOLDER_ID`.
+Сервисному аккаунту нужен доступ к Yandex Search API, а среде — исходящий HTTPS к
+`searchapi.api.cloud.yandex.net`. На Free и при недоступном поиске модуль использует
+вводные пользователя. Для генерации требуется действующая настройка AI-провайдеров.
+
+Для интеграционных тестов задайте `BUSINESS_RESEARCH_TEST_DATABASE_URL` с адресом
+отдельной PostgreSQL с применённой схемой. Тесты создают и удаляют собственные
+записи пользователей, а вызовы AI и поиска подменяют контролируемыми ответами.
+
+```bash
+npm test -- tests/business-research.test.ts tests/business-research-db.test.ts
+```

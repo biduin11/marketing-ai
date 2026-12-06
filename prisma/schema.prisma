@@ -53,6 +53,7 @@ enum ArtifactType {
   MARKET_ANALYSIS
   PRODUCT_ANALYSIS
   PLATFORM_UTP
+  BUSINESS_RESEARCH
 }
 
 enum BriefType {
@@ -92,6 +93,9 @@ model User {
   planExpiresAt DateTime?
   projects      Project[]
   payments      Payment[]
+  businessResearchDrafts BusinessResearchDraft[]
+  businessResearchRuns BusinessResearchRun[]
+  businessResearchSearchCache BusinessResearchSearchCache[]
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 }
@@ -144,6 +148,7 @@ model Project {
   sprints        Sprint[]
   expressAudits  ExpressAudit[]
   clientAccesses ClientAccess[]
+  businessResearchDrafts BusinessResearchDraft[]
   yandexMetrikaIntegration YandexMetrikaIntegration?
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
@@ -197,6 +202,7 @@ model AiArtifact {
   createdAt DateTime     @default(now())
 
   tasks StrategyTask[]
+  businessResearchRun BusinessResearchRun?
 
   @@index([projectId, type])
 }
@@ -364,4 +370,65 @@ model SkillChunk {
 
   @@index([skillSlug])
   @@map("skill_chunks")
+}
+
+enum BusinessResearchRunStatus {
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+model BusinessResearchDraft {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  scope     String
+  revision  Int      @default(0)
+  input     Json?
+  profile   Json?
+  sources   Json?
+  questions Json?
+  searchStatus String?
+  appliedAt DateTime?
+  projectVersion DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  runs BusinessResearchRun[]
+
+  @@unique([userId, scope])
+  @@index([projectId])
+}
+
+model BusinessResearchRun {
+  id         String @id @default(cuid())
+  draftId    String?
+  draft      BusinessResearchDraft? @relation(fields: [draftId], references: [id], onDelete: SetNull)
+  userId     String
+  user       User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  inputHash  String
+  requestId  String
+  status     BusinessResearchRunStatus
+  expiresAt  DateTime
+  artifactId String? @unique
+  artifact   AiArtifact? @relation(fields: [artifactId], references: [id], onDelete: SetNull)
+  model      String?
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, requestId])
+  @@index([userId, createdAt, status])
+  @@index([draftId, inputHash])
+}
+
+model BusinessResearchSearchCache {
+  userId    String
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key       String
+  lease     String
+  expiresAt DateTime
+  results   Json?
+
+  @@id([userId, key])
+  @@index([expiresAt])
 }

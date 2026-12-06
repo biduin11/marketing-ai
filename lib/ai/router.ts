@@ -15,6 +15,7 @@ interface RouterRequest<T extends z.ZodType> {
   prompt: string
   schema: T
   maxTokens?: number
+  anthropicTimeoutMs?: number
 }
 
 interface RouterResult<T> {
@@ -55,6 +56,7 @@ async function callProvider<T extends z.ZodType>(
     prompt: string
     schema: T
     maxTokens?: number
+    anthropicTimeoutMs?: number
   }
 ): Promise<{ data: z.infer<T>; model: string }> {
   switch (provider) {
@@ -65,6 +67,7 @@ async function callProvider<T extends z.ZodType>(
         schema: args.schema,
         model: args.model,
         maxTokens: args.maxTokens,
+        timeoutMs: args.anthropicTimeoutMs,
       })
     case "openai":
       return generateStructuredWithOpenAI({
@@ -119,6 +122,7 @@ export async function routeAI<T extends z.ZodType>(
       prompt: request.prompt,
       schema: request.schema,
       maxTokens: request.maxTokens,
+      anthropicTimeoutMs: request.anthropicTimeoutMs,
     })
     const executionTime = Date.now() - start
     logRouterEvent({
@@ -176,6 +180,7 @@ export async function routeAI<T extends z.ZodType>(
         user: request.prompt,
         schema: request.schema,
         maxTokens: request.maxTokens,
+        anthropicTimeoutMs: request.anthropicTimeoutMs,
       })
       const totalTime = Date.now() - start
       logRouterEvent({

@@ -26,6 +26,7 @@ interface GenerateStructuredWithClaudeHubArgs<T extends z.ZodType> {
   user: string
   schema: T
   maxTokens?: number
+  anthropicTimeoutMs?: number
 }
 
 export async function generateStructuredWithClaudeHub<T extends z.ZodType>({
@@ -35,6 +36,7 @@ export async function generateStructuredWithClaudeHub<T extends z.ZodType>({
   user,
   schema,
   maxTokens,
+  anthropicTimeoutMs,
 }: GenerateStructuredWithClaudeHubArgs<T>): Promise<{ data: z.infer<T>; model: string }> {
   if (originalProvider === "anthropic") {
     return generateStructuredWithAnthropic({
@@ -43,6 +45,7 @@ export async function generateStructuredWithClaudeHub<T extends z.ZodType>({
       schema,
       model: CLAUDEHUB_ANTHROPIC_MODEL,
       maxTokens,
+      timeoutMs: anthropicTimeoutMs,
       client: getClaudeHubAnthropicClient(),
     })
   }

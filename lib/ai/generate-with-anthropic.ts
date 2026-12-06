@@ -16,6 +16,7 @@ interface GenerateStructuredWithAnthropicArgs<T extends z.ZodType> {
   schema: T
   model: string
   maxTokens?: number
+  timeoutMs?: number
   /** Overrides the router.cheap client — e.g. the ClaudeHub client in generate-with-claudehub.ts. */
   client?: Anthropic
 }
@@ -32,6 +33,7 @@ export async function generateStructuredWithAnthropic<T extends z.ZodType>({
   schema,
   model,
   maxTokens = 16000,
+  timeoutMs = REQUEST_TIMEOUT_MS,
   client = anthropic,
 }: GenerateStructuredWithAnthropicArgs<T>): Promise<{ data: z.infer<T>; model: string }> {
   const inputSchema = z.toJSONSchema(schema, {
@@ -45,7 +47,7 @@ export async function generateStructuredWithAnthropic<T extends z.ZodType>({
     input_schema: inputSchema as never,
   }
 
-  const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+  const signal = AbortSignal.timeout(timeoutMs)
   const response = await client.messages.create(
     {
       model,
@@ -55,7 +57,7 @@ export async function generateStructuredWithAnthropic<T extends z.ZodType>({
       tool_choice: { type: "tool", name: SAVE_TOOL_NAME },
       messages: [{ role: "user", content: user }],
     },
-    { timeout: REQUEST_TIMEOUT_MS, signal, maxRetries: 0 }
+    { timeout: timeoutMs, signal, maxRetries: 0 }
   ).catch((error: unknown) => {
     if (signal.aborted) throw new Error("Anthropic request timed out", { cause: error })
     throw error
