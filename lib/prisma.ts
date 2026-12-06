@@ -5,11 +5,36 @@ const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined
 }
 
+class ConfiguredPrismaPg extends PrismaPg {
+  private readonly databaseUrl: string
+
+  constructor(databaseUrl: string) {
+    super({ connectionString: databaseUrl })
+    this.databaseUrl = databaseUrl
+  }
+
+  override async connect() {
+    // Validate when Prisma opens a connection. Next.js can still build without a database.
+    if (!this.databaseUrl) {
+      throw new Error("DATABASE_URL is missing in this deployment. Configure the PostgreSQL connection for this environment.")
+    }
+
+    const url = URL.canParse(this.databaseUrl) ? new URL(this.databaseUrl) : null
+    if (!url || !url.hostname || !["postgres:", "postgresql:"].includes(url.protocol)) {
+      throw new Error("DATABASE_URL must be a PostgreSQL connection URL with a hostname.")
+    }
+
+    const host = (url.searchParams.get("host") ?? url.hostname).toLowerCase()
+    if (process.env.VERCEL === "1" && /^(localhost\.?|127(?:\.\d{1,3}){3}|\[?::1\]?)$/.test(host)) {
+      throw new Error("DATABASE_URL points to localhost in Vercel. Configure the remote PostgreSQL connection for this environment.")
+    }
+
+    return super.connect()
+  }
+}
+
 function createPrismaClient() {
-  // Defer DATABASE_URL check to query time, not module init,
-  // so Next.js build can succeed without a live DB connection.
-  const connectionString = process.env.DATABASE_URL ?? ""
-  const adapter = new PrismaPg({ connectionString })
+  const adapter = new ConfiguredPrismaPg(process.env.DATABASE_URL?.trim() ?? "")
   return new PrismaClient({
     adapter,
     log:
