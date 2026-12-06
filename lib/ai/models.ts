@@ -44,6 +44,14 @@ interface TaskDefinition {
 }
 
 export const AI_TASKS = {
+  BUSINESS_RESEARCH: {
+    requiresSearch: false,
+    byPlan: {
+      FREE: { provider: "anthropic", model: "claude-haiku-4-5" },
+      PRO: { provider: "anthropic", model: "claude-sonnet-4-6" },
+      MAX: { provider: "anthropic", model: "claude-sonnet-4-6" },
+    },
+  },
   // ═══ ANTHROPIC (via router.cheap) — стратегический анализ ═══
   COMPANY_ANALYSIS: {
     requiresSearch: false,

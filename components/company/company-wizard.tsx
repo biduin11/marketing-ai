@@ -308,6 +308,7 @@ function FieldSelect({
       <Label htmlFor={id}>{label}</Label>
       <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={selectCls}>
         <option value="">{placeholder}</option>
+        {value && !options.includes(value) && <option value={value}>{value}</option>}
         {options.map((o) => <option key={o} value={o}>{o}</option>)}
       </select>
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
@@ -1048,6 +1049,8 @@ export function CompanyWizard({ project }: { project: Project }) {
     setLoading(true)
     try {
       const payload = buildPayload(form)
+      if (form.region === (project.regions[0] ?? "")) payload.regions = project.regions
+      if (form.products === project.products.join(", ")) payload.products = project.products
       const result = await updateProject(project.id, payload)
       if (!result.success) {
         toast.error(result.error)

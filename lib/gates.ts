@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma"
+import type { Prisma } from "@prisma/client"
 import { PLAN_LIMITS, getEffectivePlan, type PlanName } from "@/lib/config/plans"
 import { getUsageThisMonth } from "@/lib/services/usage.service"
 import { AI_TASKS, type AITask } from "@/lib/ai/models"
@@ -9,8 +10,8 @@ export interface GateResult {
   plan: PlanName
 }
 
-export async function canCreateProject(userId: string): Promise<GateResult> {
-  const user = await prisma.user.findUnique({
+export async function canCreateProject(userId: string, db: Prisma.TransactionClient = prisma): Promise<GateResult> {
+  const user = await db.user.findUnique({
     where: { id: userId },
     select: { plan: true, planExpiresAt: true },
   })
@@ -20,11 +21,11 @@ export async function canCreateProject(userId: string): Promise<GateResult> {
 
   if (limits.maxProjects === Infinity) return { allowed: true, plan: planName }
 
-  const count = await prisma.project.count({ where: { userId } })
+  const count = await db.project.count({ where: { userId } })
   if (count >= limits.maxProjects) {
     return {
       allowed: false,
-      reason: `На плане Free доступен 1 проект с неограниченными AI-генерациями. Перейдите на Pro чтобы вести несколько проектов или клиентов.`,
+      reason: `Достигнут лимит проектов на тарифе ${planName}: ${limits.maxProjects}.`,
       plan: planName,
     }
   }
@@ -35,7 +36,7 @@ export async function canCreateProject(userId: string): Promise<GateResult> {
 // tasks with requiresSearch (COMPETITORS/REPUTATION/MARKET) are gated on the
 // plan's webSearch flag before the monthly generation count is checked.
 export async function canGenerateAi(userId: string, task?: AITask): Promise<GateResult> {
-  const usage = await getUsageThisMonth(userId)
+  const usage = await getUsageThisMonth(userId, undefined, true)
 
   if (task && AI_TASKS[task].requiresSearch && !PLAN_LIMITS[usage.planName].webSearch) {
     return {

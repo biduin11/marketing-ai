@@ -198,6 +198,9 @@ export function CompanyView({
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <Button size="sm" variant="outline" onClick={() => router.push(`/business-research?project=${encodeURIComponent(project.id)}`)}>
+            Исследовать с ИИ
+          </Button>
           <CompanyWizard project={project} />
           {analysis ? (
             <Button

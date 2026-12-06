@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -24,6 +25,7 @@ interface FormData {
 
 export function OnboardingWizard() {
   const router = useRouter()
+  const [manual, setManual] = useState(false)
   const [step, setStep] = useState(0)
   const [loading, setLoading] = useState(false)
   const [form, setForm] = useState<FormData>({
@@ -75,6 +77,17 @@ export function OnboardingWizard() {
     } finally {
       setLoading(false)
     }
+  }
+
+  if (!manual) {
+    return <div className="w-full max-w-md space-y-4 rounded-xl border p-6 text-center">
+      <h1 className="font-heading text-h2">Создайте первый проект</h1>
+      <p className="text-sm text-muted-foreground">ИИ подготовит черновик анкеты по вашим вводным. Перед сохранением вы сможете проверить ответы.</p>
+      <Link className="block rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground" href="/business-research">
+        Заполнить с ИИ
+      </Link>
+      <Button variant="outline" className="w-full" onClick={() => setManual(true)}>Заполнить самостоятельно</Button>
+    </div>
   }
 
   return (

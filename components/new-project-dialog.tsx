@@ -116,9 +116,13 @@ export function NewProjectDialog({
         <DialogContent className="sm:max-w-md">
           <form onSubmit={handleSubmit}>
             <DialogHeader className="mb-4">
-              <DialogTitle>Новый проект</DialogTitle>
+              <DialogTitle>Самостоятельное заполнение</DialogTitle>
             </DialogHeader>
 
+            <Button type="button" className="mb-4 w-full" onClick={() => {
+              handleOpenChange(false)
+              router.push("/business-research")
+            }}>Заполнить с ИИ</Button>
             <div className="space-y-4">
               {/* Name */}
               <div className="space-y-1.5">

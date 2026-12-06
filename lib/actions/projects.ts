@@ -7,6 +7,7 @@ import { createProjectSchema, updateProjectSchema } from "@/lib/validations/proj
 import type { CreateProjectInput, UpdateProjectInput } from "@/lib/validations/project"
 import type { Prisma } from "@prisma/client"
 import { canCreateProject } from "@/lib/gates"
+import { lockUserForWrite } from "@/lib/services/user-write-lock"
 
 export type ProjectListItem = Prisma.ProjectGetPayload<{
   select: {
@@ -30,11 +31,7 @@ export async function createProject(
     return { success: false, error: "Нет доступа" }
   }
 
-  const gate = await canCreateProject(session.user.id)
-  if (!gate.allowed) {
-    return { success: false, error: gate.reason ?? "Лимит проектов исчерпан" }
-  }
-
+  const userId = session.user.id
   const parsed = createProjectSchema.safeParse(input)
   if (!parsed.success) {
     return { success: false, error: "Ошибка валидации" }
@@ -43,20 +40,23 @@ export async function createProject(
   const { name, niche, website, goals, budget, competitors } = parsed.data
 
   try {
-    const project = await prisma.project.create({
-      data: {
-        userId: session.user.id,
-        name,
-        niche: niche ?? null,
-        website: website || null,
-        goals: goals ?? null,
-        budget: budget ?? null,
-        competitors: competitors ?? [],
-      },
-    })
+    const result = await prisma.$transaction(async (tx) => {
+      await lockUserForWrite(tx, userId)
+      const gate = await canCreateProject(userId, tx)
+      if (!gate.allowed) return { error: gate.reason ?? "Лимит проектов исчерпан" }
 
+      const project = await tx.project.create({
+        data: {
+          userId, name, niche: niche ?? null, website: website || null,
+          goals: goals ?? null, budget: budget ?? null, competitors: competitors ?? [],
+        },
+        select: { id: true, name: true },
+      })
+      return { project }
+    })
+    if (!result.project) return { success: false, error: result.error ?? "Не удалось создать проект" }
     revalidatePath("/", "layout")
-    return { success: true, data: { id: project.id, name: project.name } }
+    return { success: true, data: result.project }
   } catch {
     return { success: false, error: "Не удалось создать проект" }
   }
@@ -171,7 +171,7 @@ export async function updateProject(
         name,
         niche: niche || null,
         website: website || null,
-        goals: goals || null,
+        ...(goals !== undefined && { goals: goals || null }),
         products,
         competitors: competitorNames,
         regions,
