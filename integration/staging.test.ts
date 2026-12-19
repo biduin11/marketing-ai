@@ -1,6 +1,7 @@
 import { randomUUID, createHmac } from "node:crypto"
 import { beforeAll, afterAll, describe, it, expect, vi } from "vitest"
 import type { PrismaClient, Plan } from "@prisma/client"
+import { PLAN_LIMITS } from "@/lib/config/plans"
 
 const expectedBranch = "br-polished-glitter-ahoubz8u"
 const expectedProject = "patient-mountain-41358828"
@@ -79,12 +80,19 @@ function attempt(userId: string, projectId: string, plan: Plan, requestId = rand
   return { userId, projectId, plan, requestId, isFallback, task: "TEST", provider: "test", model: "test" }
 }
 
+async function seedUsedSlots(userId: string, projectId: string, plan: Plan, count: number) {
+  await db.aiUsageAttempt.createMany({
+    data: Array.from({ length: count }, () => ({ ...attempt(userId, projectId, plan), status: "SUCCESS" })),
+  })
+}
+
 describe("staging database integration", () => {
-  it.each([["FREE", 5], ["PRO", 30]] as const)("enforces %s quota under concurrent requests", async (plan, limit) => {
+  it.each(["FREE", "PRO"] as const)("enforces %s quota under concurrent requests", async (plan) => {
     const { user, project } = await fixture(plan)
+    const limit = PLAN_LIMITS[plan].maxGenerationsPerMonth
     const run = vi.fn(async () => { capture("test", 100, 50); return "ok" })
     // Seed all but one slot, then race two actual reservations.
-    for (let i = 0; i < limit - 1; i++) await track(attempt(user.id, project.id, plan), run)
+    await seedUsedSlots(user.id, project.id, plan, limit - 1)
     const results = await Promise.allSettled([track(attempt(user.id, project.id, plan), run), track(attempt(user.id, project.id, plan), run)])
     expect(results.filter(r => r.status === "fulfilled")).toHaveLength(1)
     const failure = results.find(r => r.status === "rejected")
@@ -93,10 +101,10 @@ describe("staging database integration", () => {
       throw failure.reason
     }
     expect(failure?.status === "rejected" && failure.reason).toBeInstanceOf(quotaError)
-    expect(run).toHaveBeenCalledTimes(limit)
+    expect(run).toHaveBeenCalledTimes(1)
     expect(await count(db, user.id)).toBe(limit)
     await expect(track(attempt(user.id, project.id, plan), run)).rejects.toBeInstanceOf(quotaError)
-    expect(run).toHaveBeenCalledTimes(limit)
+    expect(run).toHaveBeenCalledTimes(1)
   })
 
   it("counts failed primary once and permits only one fallback", async () => {
@@ -130,7 +138,7 @@ describe("staging database integration", () => {
 
   it("blocks a normal generation while research holds the last slot", async () => {
     const { user, project } = await fixture("FREE")
-    for (let i = 0; i < 4; i++) await track(attempt(user.id, project.id, "FREE"), async () => "ok")
+    await seedUsedSlots(user.id, project.id, "FREE", PLAN_LIMITS.FREE.maxGenerationsPerMonth - 1)
     const research = await db.businessResearchRun.create({ data: {
       userId: user.id, inputHash: "fixture", requestId: randomUUID(), status: "RUNNING",
       expiresAt: new Date(Date.now() + 60_000),
