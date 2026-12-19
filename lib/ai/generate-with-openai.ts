@@ -3,6 +3,7 @@ import { z } from "zod"
 import type OpenAI from "openai"
 import { getOpenAIClient, OPENAI_MODEL } from "@/lib/ai/client"
 import { OPENAI_FAST_MODEL } from "@/lib/ai/models"
+import { restoreRussianJson } from "@/lib/ai/restore-russian-text"
 
 /**
  * Scans forward from `start` (an opening '{') for its matching '}', tracking
@@ -174,7 +175,7 @@ export async function generateStructuredWithOpenAI<T extends z.ZodType>({
     rawData = extractJson(args)
   }
 
-  const parsed = schema.safeParse(rawData)
+  const parsed = schema.safeParse(model === OPENAI_MODEL ? restoreRussianJson(rawData) : rawData)
   if (!parsed.success) {
     const issue = parsed.error.issues[0]
     const path = issue?.path.join(".") || "(root)"
