@@ -107,14 +107,13 @@ function buildDirectorContext(
   if (recent.length > 0) {
     const summary = computeSummary(recent)
     const channels = computeChannelBreakdown(recent)
-    const sorted = [...channels].sort((a, b) => b.roi - a.roi)
+    const sorted = channels.filter(c => c.finance.romi != null).sort((a, b) => (b.finance.romi ?? 0) - (a.finance.romi ?? 0))
     metricsCtx = {
       totalSpend: summary.totalSpend,
       totalRevenue: summary.totalRevenue,
-      roi: summary.roi,
-      romi: summary.romi,
-      cac: summary.cac,
-      ltv: summary.ltv,
+      roas: summary.finance.roas,
+      romi: summary.finance.romi,
+      cac: summary.finance.cac,
       topChannel: sorted[0]?.channel ?? "",
       worstChannel: sorted[sorted.length - 1]?.channel ?? "",
     }
@@ -147,15 +146,29 @@ export async function generateDirectorAnalysis(
   project: Project,
   plan: PlanName,
   metrics: Metric[],
-  options: { force?: boolean } = {}
+  options: { force?: boolean; timeoutMs?: number } = {}
 ): Promise<AiArtifact> {
   const today = new Date().toISOString().slice(0, 10)
+  const artifacts = await prisma.aiArtifact.findMany({
+    where: { projectId: project.id, type: { not: "DIRECTOR_DAILY" } },
+    orderBy: [{ version: "desc" }, { id: "asc" }],
+  })
+
+  const orderedMetrics = [...metrics].sort((a, b) => a.id.localeCompare(b.id))
+  const ctx = buildDirectorContext(project, artifacts, orderedMetrics)
+  const prompt = buildDirectorInput(ctx)
   const inputHash = computeInputHash({
     type: "DIRECTOR_DAILY",
     projectId: project.id,
     date: today,
-    metricsCount: metrics.length,
     plan,
+    prompt,
+    metrics: orderedMetrics.map(m => ({
+      id: m.id, date: m.date, channel: m.channel,
+      spend: m.spend, revenue: m.revenue, leads: m.leads,
+      clicks: m.clicks, impressions: m.impressions,
+      sales: m.sales, visits: m.visits, newCustomers: m.newCustomers, grossProfit: m.grossProfit,
+    })),
   })
 
   if (!options.force) {
@@ -163,20 +176,16 @@ export async function generateDirectorAnalysis(
     if (latest && latest.inputHash === inputHash) return latest
   }
 
-  const artifacts = await prisma.aiArtifact.findMany({
-    where: { projectId: project.id },
-    orderBy: { version: "desc" },
-  })
-
-  const ctx = buildDirectorContext(project, artifacts, metrics)
-
   const { data, model } = await routeAI({
+    userId: project.userId,
+    projectId: project.id,
     task: "DIRECTOR",
     plan,
     system: directorAnalysisSystem,
-    prompt: buildDirectorInput(ctx),
+    prompt,
     schema: directorAnalysisSchema,
     maxTokens: 8000,
+    timeoutMs: options.timeoutMs,
   })
 
   const version = await getNextVersion(project.id, "DIRECTOR_DAILY")

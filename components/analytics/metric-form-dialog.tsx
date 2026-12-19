@@ -27,6 +27,10 @@ const emptyForm = () => ({
   leads: "",
   clicks: "",
   impressions: "",
+  visits: "",
+  sales: "",
+  newCustomers: "",
+  grossProfit: "",
 })
 
 function initialForm(metric?: Metric | null): ReturnType<typeof emptyForm> {
@@ -40,6 +44,10 @@ function initialForm(metric?: Metric | null): ReturnType<typeof emptyForm> {
     leads: String(metric.leads),
     clicks: String(metric.clicks),
     impressions: String(metric.impressions),
+    visits: metric.visits == null ? "" : String(metric.visits),
+    sales: metric.sales == null ? "" : String(metric.sales),
+    newCustomers: metric.newCustomers == null ? "" : String(metric.newCustomers),
+    grossProfit: metric.grossProfit == null ? "" : String(metric.grossProfit),
   }
 }
 
@@ -83,6 +91,10 @@ export function MetricFormDialog({
           leads: parseInt(form.leads) || 0,
           clicks: parseInt(form.clicks) || 0,
           impressions: parseInt(form.impressions) || 0,
+          visits: form.visits.trim() === "" ? null : Number(form.visits),
+          sales: form.sales.trim() === "" ? null : Number(form.sales),
+          newCustomers: form.newCustomers.trim() === "" ? null : Number(form.newCustomers),
+          grossProfit: form.grossProfit.trim() === "" ? null : Number(form.grossProfit),
         })
         if (!result.success) { toast.error(result.error); return }
         toast.success("Метрика обновлена")
@@ -97,6 +109,10 @@ export function MetricFormDialog({
           leads: parseInt(form.leads) || 0,
           clicks: parseInt(form.clicks) || 0,
           impressions: parseInt(form.impressions) || 0,
+          visits: form.visits.trim() === "" ? null : Number(form.visits),
+          sales: form.sales.trim() === "" ? null : Number(form.sales),
+          newCustomers: form.newCustomers.trim() === "" ? null : Number(form.newCustomers),
+          grossProfit: form.grossProfit.trim() === "" ? null : Number(form.grossProfit),
         })
         if (!result.success) { toast.error(result.error); return }
         toast.success("Метрика сохранена")
@@ -122,7 +138,7 @@ export function MetricFormDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-xl">
+      <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-xl">
         <h2 className="mb-4 text-base font-semibold text-foreground">
           {isEditing ? "Редактировать метрику" : "Добавить метрики"}
         </h2>
@@ -177,6 +193,26 @@ export function MetricFormDialog({
             <div>
               <Label htmlFor="mfd-impressions" className="mb-1 block text-xs">Показы</Label>
               <Input id="mfd-impressions" type="number" min="0" placeholder="0" value={form.impressions} onChange={(e) => set("impressions", e.target.value)} />
+            </div>
+          </div>
+
+          <p className="text-xs text-muted-foreground">Необязательные фактические данные. Пустое поле — нет данных, 0 — подтверждённое нулевое значение. Валовая прибыль: выручка минус себестоимость, до расходов на рекламу.</p>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label htmlFor="mfd-visits" className="mb-1 block text-xs">Визиты</Label>
+              <Input id="mfd-visits" type="number" min="0" max="2147483647" step="1" placeholder="Нет данных" value={form.visits} onChange={(e) => set("visits", e.target.value)} />
+            </div>
+            <div>
+              <Label htmlFor="mfd-sales" className="mb-1 block text-xs">Продажи</Label>
+              <Input id="mfd-sales" type="number" min="0" max="2147483647" step="1" placeholder="Нет данных" value={form.sales} onChange={(e) => set("sales", e.target.value)} />
+            </div>
+            <div>
+              <Label htmlFor="mfd-newCustomers" className="mb-1 block text-xs">Новые клиенты</Label>
+              <Input id="mfd-newCustomers" type="number" min="0" max="2147483647" step="1" placeholder="Нет данных" value={form.newCustomers} onChange={(e) => set("newCustomers", e.target.value)} />
+            </div>
+            <div>
+              <Label htmlFor="mfd-grossProfit" className="mb-1 block text-xs">Валовая прибыль до рекламы (₽)</Label>
+              <Input id="mfd-grossProfit" type="number" step="0.01" placeholder="Нет данных" value={form.grossProfit} onChange={(e) => set("grossProfit", e.target.value)} />
             </div>
           </div>
 

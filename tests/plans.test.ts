@@ -28,6 +28,11 @@ describe("plan configuration", () => {
     ).toBe("PRO")
   })
 
+  it("enforces configured finite monthly generation quotas", () => {
+    expect(PLAN_LIMITS.FREE.maxGenerationsPerMonth).toBe(15)
+    expect(PLAN_LIMITS.PRO.maxGenerationsPerMonth).toBe(100)
+  })
+
   it("preserves unlimited MAX limits", () => {
     expect(PLAN_LIMITS.MAX.maxProjects).toBe(Infinity)
     expect(PLAN_LIMITS.MAX.maxGenerationsPerMonth).toBe(Infinity)

@@ -73,7 +73,7 @@ async function buildMetricsContext(projectId: string): Promise<string> {
   if (metrics.length === 0) return "метрики не заведены"
 
   const summary = computeSummary(metrics)
-  return `выручка ${summary.totalRevenue.toLocaleString("ru-RU")} ₽, расход ${summary.totalSpend.toLocaleString("ru-RU")} ₽, лиды ${summary.totalLeads}, ROI ${summary.roi.toFixed(1)}%`
+  return `выручка ${summary.totalRevenue.toLocaleString("ru-RU")} ₽, расход ${summary.totalSpend.toLocaleString("ru-RU")} ₽, лиды ${summary.totalLeads}, ROMI ${summary.finance.romi == null ? "нет данных" : summary.finance.romi.toFixed(1) + "%"}`
 }
 
 async function buildContentContext(projectId: string): Promise<string> {
@@ -85,8 +85,8 @@ async function buildContentContext(projectId: string): Promise<string> {
 
 /**
  * Generates (or regenerates) the sprint for the week containing `now`.
- * Always overwrites the existing sprint for that week — sprints are a live
- * weekly plan, not versioned artifacts like AiArtifact.
+ * Regeneration preserves existing tasks and completion history.
+ * New tasks are appended only if their normalized title/category is new.
  */
 export async function generateSprint(
   project: Project,
@@ -113,6 +113,8 @@ export async function generateSprint(
   const system = skillsPrompt ? `${sprintSystem}\n\n---\n\n${skillsPrompt}` : sprintSystem
 
   const { data } = await routeAI({
+    userId: project.userId,
+    projectId: project.id,
     task: "SPRINT",
     plan,
     system,
@@ -139,9 +141,18 @@ export async function generateSprint(
       update: { aiSummary: data.weekSummary, weekEnd },
     })
 
-    await tx.sprintTask.deleteMany({ where: { sprintId: saved.id } })
+    const existing = await tx.sprintTask.findMany({ where: { sprintId: saved.id } })
+    const taskKey = (t: { title: string; category: string }) =>
+      JSON.stringify([t.title.trim().replace(/\s+/g, " ").toLowerCase(), t.category.trim().toLowerCase()])
+    const known = new Set(existing.map(taskKey))
+    const newTasks = data.tasks.filter(t => {
+      const key = taskKey(t)
+      if (known.has(key)) return false
+      known.add(key)
+      return true
+    })
     await tx.sprintTask.createMany({
-      data: data.tasks.map((t) => ({
+      data: newTasks.map((t) => ({
         sprintId: saved.id,
         title: t.title,
         description: t.description,

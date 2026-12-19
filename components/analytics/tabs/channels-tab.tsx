@@ -92,8 +92,8 @@ export function ChannelsTab({ channels, channelTimeSeries }: ChannelsTabProps) {
                 </div>
                 <div>
                   <p className="text-[10px] text-muted-foreground">ROMI</p>
-                  <p className="text-sm font-medium" style={{ color: c.romi > 200 ? "#16a34a" : c.romi > 0 ? "#d97706" : "#dc2626" }}>
-                    {fmt(c.romi)}%
+                  <p className="text-sm font-medium" style={{ color: (c.finance.romi ?? -Infinity) > 200 ? "#16a34a" : (c.finance.romi ?? -Infinity) > 0 ? "#d97706" : "#dc2626" }}>
+                    {c.finance.romi == null ? "—" : `${fmt(c.finance.romi)}%`}
                   </p>
                 </div>
                 <div>
@@ -122,7 +122,7 @@ export function ChannelsTab({ channels, channelTimeSeries }: ChannelsTabProps) {
             {[
               { label: "Расходы", value: `${fmt(selectedChannel.spend)} ₽` },
               { label: "Выручка", value: `${fmt(selectedChannel.revenue)} ₽` },
-              { label: "ROMI", value: `${fmt(selectedChannel.romi)}%` },
+              { label: "ROMI", value: selectedChannel.finance.romi == null ? "—" : `${fmt(selectedChannel.finance.romi)}%` },
               { label: "Лиды", value: fmt(selectedChannel.leads) },
               { label: "CPL", value: selectedChannel.cpl > 0 ? `${fmt(selectedChannel.cpl)} ₽` : "—" },
               { label: "CTR", value: selectedChannel.ctr > 0 ? `${selectedChannel.ctr.toFixed(2)}%` : "—" },
@@ -157,17 +157,17 @@ export function ChannelsTab({ channels, channelTimeSeries }: ChannelsTabProps) {
       <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
         <p className="mb-4 text-sm font-medium text-foreground">Сравнение ROMI по каналам</p>
         {(() => {
-          const maxRomi = Math.max(...channels.map((c) => c.romi), 1)
+          const maxRomi = Math.max(...channels.map((c) => c.finance.romi ?? 0), 1)
           return (
             <div className="space-y-3">
-              {[...channels].sort((a, b) => b.romi - a.romi).map((c) => {
-                const pct = (c.romi / maxRomi) * 100
+              {[...channels].sort((a, b) => (b.finance.romi ?? -Infinity) - (a.finance.romi ?? -Infinity)).map((c) => {
+                const pct = Math.max(0, ((c.finance.romi ?? 0) / maxRomi) * 100)
                 const color = CHANNEL_COLORS[channels.indexOf(c) % CHANNEL_COLORS.length]
                 return (
                   <div key={c.channel}>
                     <div className="mb-1 flex items-center justify-between">
                       <span className="text-xs text-foreground">{c.channel}</span>
-                      <span className="text-xs font-semibold" style={{ color: c.romi > 200 ? "#16a34a" : "#6b7280" }}>{fmt(c.romi)}%</span>
+                      <span className="text-xs font-semibold" style={{ color: (c.finance.romi ?? -Infinity) > 200 ? "#16a34a" : "#6b7280" }}>{c.finance.romi == null ? "—" : `${fmt(c.finance.romi)}%`}</span>
                     </div>
                     <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
                       <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: color }} />

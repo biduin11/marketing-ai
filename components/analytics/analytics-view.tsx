@@ -38,6 +38,7 @@ import {
   computeAttribution,
   computeHealthScore,
   computeAnomalies,
+  anomalyCoverage,
   filterByRange,
   getPreviousRange,
 } from "@/lib/services/analytics.service"
@@ -146,6 +147,7 @@ export function AnalyticsView({
   const attribution = useMemo(() => computeAttribution(channelBreakdown), [channelBreakdown])
   const healthScore = useMemo(() => computeHealthScore(summary, channelBreakdown), [summary, channelBreakdown])
   const anomalies = useMemo(() => computeAnomalies(metrics), [metrics])
+  const coverage = useMemo(() => anomalyCoverage(metrics), [metrics])
   const monthSpend = useMemo(() => {
     const now = new Date()
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
@@ -188,15 +190,19 @@ export function AnalyticsView({
       "totalClicks",
       "totalLeads",
       "totalRevenue",
-      "romi",
       "cpl",
     ] as const
     const result: Record<string, number> = {}
+    if (!current.length || !previous.length) return result
     for (const k of keys) {
+      if ((prevSummary as unknown as Record<string, number>)[k] === 0) continue
       result[k] = computeDelta(
         summary[k as keyof typeof summary] as number,
         prevSummary[k as keyof typeof prevSummary] as number
       )
+    }
+    if (summary.finance.romi != null && prevSummary.finance.romi != null && prevSummary.finance.romi !== 0) {
+      result.romi = computeDelta(summary.finance.romi, prevSummary.finance.romi)
     }
     const currCtr = summary.totalImpressions > 0
       ? (summary.totalClicks / summary.totalImpressions) * 100
@@ -204,25 +210,25 @@ export function AnalyticsView({
     const prevCtr = prevSummary.totalImpressions > 0
       ? (prevSummary.totalClicks / prevSummary.totalImpressions) * 100
       : 0
-    result["ctr"] = computeDelta(currCtr, prevCtr)
-    const currSales = Math.round(summary.totalLeads * 0.278)
-    const prevSales = Math.round(prevSummary.totalLeads * 0.278)
-    result["sales"] = computeDelta(currSales, prevSales)
+    if (prevCtr !== 0 && summary.totalImpressions > 0) result["ctr"] = computeDelta(currCtr, prevCtr)
+    const currSales = summary.totalSales
+    const prevSales = prevSummary.totalSales
+    if (currSales != null && prevSales != null && prevSales > 0) result["sales"] = computeDelta(currSales, prevSales)
     return result
-  }, [summary, prevSummary])
+  }, [summary, prevSummary, current.length, previous.length])
 
-  const totalSales = Math.round(summary.totalLeads * 0.278)
+  const totalSales = summary.totalSales
   const convRate =
-    summary.totalImpressions > 0
-      ? `${((totalSales / summary.totalImpressions) * 100).toFixed(2)}%`
+    totalSales != null && summary.totalLeads > 0
+      ? `${((totalSales / summary.totalLeads) * 100).toFixed(2)}%`
       : "—"
   const avgCheckLabel =
-    totalSales > 0
+    totalSales != null && totalSales > 0
       ? `${Math.round(summary.totalRevenue / totalSales).toLocaleString("ru-RU")} ₽`
       : "—"
 
   return (
-    <div className="relative space-y-5 pb-20">
+    <div className="relative min-w-0 space-y-5 pb-20">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -230,7 +236,7 @@ export function AnalyticsView({
           <p className="text-sm text-muted-foreground">
             {formatDateRu(from)} — {formatDateRu(to)}
             <span className="ml-3 text-muted-foreground/60">
-              Сравнить: {formatDateRu(prevFrom)} — {formatDateRu(prevTo)}
+              {previous.length ? `Сравнить: ${formatDateRu(prevFrom)} — ${formatDateRu(prevTo)}` : "Нет данных предыдущего периода"}
             </span>
           </p>
         </div>
@@ -281,7 +287,7 @@ export function AnalyticsView({
             Данные автоматически импортируются из Яндекс.Метрики
             {metrikaIntegration.lastSyncAt &&
               ` · Обновлено ${new Date(metrikaIntegration.lastSyncAt).toLocaleDateString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`}
-            {" · Расходы и выручка вносятся вручную."}
+            {" · Импортируются визиты по дням. Лиды, клики, показы, расходы и выручка вносятся отдельно."}
           </p>
           <button
             onClick={handleMetrikaSync}
@@ -327,13 +333,13 @@ export function AnalyticsView({
             <AnalyticsCards summary={summary} deltas={deltas} timeSeries={timeSeries} />
             {budget && budget > 0 ? (
               <div className="grid gap-5 lg:grid-cols-2">
-                <AnalyticsAnomalies anomalies={anomalies} />
+                <AnalyticsAnomalies anomalies={anomalies} coverage={coverage} />
                 <AnalyticsBudgetPacing monthlyBudget={budget} monthSpend={monthSpend} />
               </div>
             ) : (
-              <AnalyticsAnomalies anomalies={anomalies} />
+              <AnalyticsAnomalies anomalies={anomalies} coverage={coverage} />
             )}
-            <div className="grid gap-5 lg:grid-cols-[1fr_420px]">
+            <div className="grid gap-5">
               <div className="space-y-5">
                 <AnalyticsChart data={timeSeries} />
                 <AnalyticsFunnel steps={funnelSteps} conversionRate={convRate} avgCheck={avgCheckLabel} />

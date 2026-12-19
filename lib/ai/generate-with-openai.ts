@@ -1,6 +1,8 @@
+import { captureProviderUsage } from "@/lib/ai/usage-context"
 import { z } from "zod"
 import type OpenAI from "openai"
 import { getOpenAIClient, OPENAI_MODEL } from "@/lib/ai/client"
+import { OPENAI_FAST_MODEL } from "@/lib/ai/models"
 
 /**
  * Scans forward from `start` (an opening '{') for its matching '}', tracking
@@ -78,6 +80,7 @@ interface GenerateStructuredWithOpenAIArgs<T extends z.ZodType> {
   user: string
   schema: T
   maxTokens?: number
+  timeoutMs?: number
   /** Overrides OPENAI_MODEL — e.g. a lighter model id for cheaper copywriting tasks. */
   model?: string
   /** Overrides the router.cheap client — e.g. the ClaudeHub client in generate-with-claudehub.ts. */
@@ -111,6 +114,7 @@ async function requestSolToolArguments(
     tool_choice: { type: "function", name: SAVE_TOOL_NAME },
   })
 
+  captureProviderUsage(response.model, response.usage?.input_tokens, response.usage?.output_tokens, response.usage?.input_tokens_details?.cached_tokens ?? 0)
   if (response.incomplete_details?.reason === "max_output_tokens") {
     throw new Error(`Ответ OpenAI обрезан лимитом токенов (maxTokens=${maxTokens}) до завершения JSON — увеличьте maxTokens`)
   }
@@ -148,6 +152,7 @@ export async function generateStructuredWithOpenAI<T extends z.ZodType>({
   schema,
   maxTokens = 8000,
   model = OPENAI_MODEL,
+  timeoutMs,
   client,
 }: GenerateStructuredWithOpenAIArgs<T>): Promise<{ data: z.infer<T>; model: string }> {
   const jsonSchema = z.toJSONSchema(schema, {
@@ -155,7 +160,8 @@ export async function generateStructuredWithOpenAI<T extends z.ZodType>({
   }) as Record<string, unknown>
   delete jsonSchema.$schema
 
-  const openai = client ?? getOpenAIClient()
+  const provider = client ?? getOpenAIClient()
+  const openai = timeoutMs === undefined ? provider : provider.withOptions({ timeout: timeoutMs, maxRetries: 0 })
   const args = model === OPENAI_MODEL
     ? await requestSolToolArguments(openai, system, user, jsonSchema, maxTokens)
     : await requestChatToolArguments(openai, model, system, user, jsonSchema, maxTokens)
@@ -209,6 +215,7 @@ async function requestChatToolArguments(
     ],
   })
 
+  captureProviderUsage(response.model ?? model, response.usage?.prompt_tokens, response.usage?.completion_tokens, response.usage?.prompt_tokens_details?.cached_tokens ?? 0)
   const choice = response.choices[0]
 
   if (choice?.finish_reason === "length") {
@@ -240,7 +247,7 @@ export async function generateTextWithOpenAI({
   system,
   messages,
   maxTokens = 2048,
-  model = "gpt-5.4-mini",
+  model = OPENAI_FAST_MODEL,
 }: GenerateTextWithOpenAIArgs): Promise<string> {
   const response = await getOpenAIClient().chat.completions.create({
     model,
@@ -251,6 +258,7 @@ export async function generateTextWithOpenAI({
     ],
   })
 
+  captureProviderUsage(response.model ?? model, response.usage?.prompt_tokens, response.usage?.completion_tokens, response.usage?.prompt_tokens_details?.cached_tokens ?? 0)
   const choice = response.choices[0]
 
   if (choice?.finish_reason === "length") {

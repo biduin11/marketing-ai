@@ -125,6 +125,8 @@ ${formatSearchResultsForPrompt(searchResults)}`
   const system = skillsPrompt ? `${competitorAnalysisSystem}\n\n---\n\n${skillsPrompt}` : competitorAnalysisSystem
 
   const { data, model } = await routeAI({
+    userId: project.userId,
+    projectId: project.id,
     task: "COMPETITORS",
     plan,
     system,

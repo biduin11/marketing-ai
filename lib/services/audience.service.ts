@@ -56,6 +56,8 @@ export async function generateAudienceSegments(
   const system = skillsPrompt ? `${audienceSegmentsSystem}\n\n---\n\n${skillsPrompt}` : audienceSegmentsSystem
 
   const { data, model } = await routeAI({
+    userId: project.userId,
+    projectId: project.id,
     task: "AUDIENCE",
     plan,
     system,
@@ -91,6 +93,8 @@ export async function generateBuyerPersona(
   const system = skillsPrompt ? `${buyerPersonaSystem}\n\n---\n\n${skillsPrompt}` : buyerPersonaSystem
 
   const { data, model } = await routeAI({
+    userId: project.userId,
+    projectId: project.id,
     task: "AUDIENCE",
     plan,
     system,
@@ -126,6 +130,8 @@ export async function generateJtbd(
   const system = skillsPrompt ? `${jtbdSystem}\n\n---\n\n${skillsPrompt}` : jtbdSystem
 
   const { data, model } = await routeAI({
+    userId: project.userId,
+    projectId: project.id,
     task: "AUDIENCE",
     plan,
     system,

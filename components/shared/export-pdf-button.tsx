@@ -35,12 +35,14 @@ export function ExportPdfButton({
       })
       .join("\n")
 
+    const safeTitle = filename.replace(/[&<>"\x27]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "\x27": "&#39;" }[ch] ?? ch))
+    printWindow.opener = null
     printWindow.document.write(`
       <!DOCTYPE html>
       <html>
         <head>
           <meta charset="utf-8" />
-          <title>${filename}</title>
+          <title>${safeTitle}</title>
           <style>
             ${styles}
             @media print {

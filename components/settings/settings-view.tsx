@@ -57,11 +57,12 @@ export function SettingsView({ name, email, usage, projectCount, maxProjects, pr
       <UsageBar usage={usage} projectCount={projectCount} maxProjects={maxProjects} />
 
       {activeProject && (
-        <ChannelsSection projectId={activeProject.id} initialChannels={channels} />
+        <ChannelsSection key={`channels:${activeProject.id}`} projectId={activeProject.id} initialChannels={channels} />
       )}
 
       {activeProject && (
         <ClientAccessSection
+          key={`client-access:${activeProject.id}`}
           projectId={activeProject.id}
           initialAccesses={clientAccesses}
           appUrl={appUrl}
@@ -70,6 +71,7 @@ export function SettingsView({ name, email, usage, projectCount, maxProjects, pr
 
       {activeProject && (
         <YandexMetrikaSection
+          key={`metrika:${activeProject.id}`}
           projectId={activeProject.id}
           initialIntegration={yandexMetrikaIntegration}
         />

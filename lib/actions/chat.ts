@@ -1,9 +1,15 @@
 "use server"
 
 import { auth } from "@/auth"
+import { randomUUID } from "node:crypto"
+import { requireProvider } from "@/lib/ai/provider-config"
+import { trackAiAttempt } from "@/lib/ai/usage-context"
+import { canGenerateAi } from "@/lib/gates"
+import { GEMINI_MODEL } from "@/lib/ai/gemini-client"
 import { prisma } from "@/lib/prisma"
 import { generateTextWithGemini } from "@/lib/ai/generate-with-gemini"
 import { generateTextWithOpenAI } from "@/lib/ai/generate-with-openai"
+import { OPENAI_FAST_MODEL } from "@/lib/ai/models"
 import { getLatestArtifact } from "@/lib/services/artifacts"
 import { listMetrics } from "@/lib/actions/metrics"
 import { computeSummary, computeChannelBreakdown, filterByRange } from "@/lib/services/analytics.service"
@@ -14,7 +20,7 @@ const chatInputSchema = z.object({
   message: z.string().min(1).max(2000),
   history: z.array(z.object({
     role: z.enum(["user", "assistant"]),
-    content: z.string(),
+    content: z.string().max(8000),
   })).max(20),
 })
 
@@ -54,7 +60,7 @@ async function buildProjectContext(projectId: string): Promise<string> {
   const monthlyMetrics = filterByRange(metrics, monthStart, now)
   const summary = monthlyMetrics.length > 0 ? computeSummary(monthlyMetrics) : null
   const channels = monthlyMetrics.length > 0
-    ? computeChannelBreakdown(monthlyMetrics).sort((a, b) => b.roi - a.roi)
+    ? computeChannelBreakdown(monthlyMetrics).filter(c => c.finance.romi != null).sort((a, b) => (b.finance.romi ?? 0) - (a.finance.romi ?? 0))
     : []
 
   const lines: string[] = [
@@ -113,11 +119,11 @@ async function buildProjectContext(projectId: string): Promise<string> {
     lines.push("--- МЕТРИКИ (текущий месяц) ---")
     lines.push(`Расходы: ${summary.totalSpend.toLocaleString("ru-RU")} ₽`)
     lines.push(`Выручка: ${summary.totalRevenue.toLocaleString("ru-RU")} ₽`)
-    lines.push(`ROI: ${summary.roi.toFixed(1)}%`)
+    lines.push(`ROMI: ${summary.finance.romi == null ? "нет данных" : summary.finance.romi.toFixed(1) + "%"}`)
     lines.push(`Лиды: ${summary.totalLeads}`)
-    lines.push(`CAC: ${summary.cac.toLocaleString("ru-RU")} ₽`)
+    lines.push(`CAC: ${summary.finance.cac == null ? "нет данных" : summary.finance.cac.toLocaleString("ru-RU") + " ₽"}`)
     if (channels.length > 0) {
-      lines.push(`Топ-канал: ${channels[0].channel} (ROI ${channels[0].roi.toFixed(1)}%)`)
+      lines.push(`Канал с максимальным известным ROMI: ${channels[0].channel} (${channels[0].finance.romi?.toFixed(1)}%)`)
     }
     lines.push("")
   }
@@ -139,6 +145,9 @@ export async function sendProjectChatMessage(raw: unknown): Promise<ChatResult> 
   })
   if (!project) return { success: false, error: "Нет доступа" }
 
+  const gate = await canGenerateAi(session.user.id)
+  if (!gate.allowed) return { success: false, error: gate.reason ?? "Лимит генераций исчерпан" }
+  const attempt = { requestId: randomUUID(), userId: session.user.id, projectId, task: "CHAT", plan: gate.plan, isFallback: false }
   const context = await buildProjectContext(projectId)
 
   const systemPrompt = `Ты — AI-ассистент маркетолога в приложении AI Marketing OS.
@@ -152,23 +161,25 @@ ${context}
 
   try {
     if (process.env.AI_PROVIDER === "gemini") {
+      requireProvider("gemini")
       const transcript = history.map((m) => `${m.role === "user" ? "Пользователь" : "Ассистент"}: ${m.content}`).join("\n")
-      const reply = await generateTextWithGemini({
+      const reply = await trackAiAttempt({ ...attempt, provider: "gemini", model: GEMINI_MODEL }, () => generateTextWithGemini({
         system: systemPrompt,
         user: transcript ? `${transcript}\nПользователь: ${message}` : message,
         maxTokens: 2048,
-      })
+      }))
       return { success: true, reply }
     }
 
-    const reply = await generateTextWithOpenAI({
+    requireProvider("openai")
+    const reply = await trackAiAttempt({ ...attempt, provider: "openai", model: OPENAI_FAST_MODEL }, () => generateTextWithOpenAI({
       system: systemPrompt,
       messages: [
         ...history.map((m) => ({ role: m.role, content: m.content })),
         { role: "user" as const, content: message },
       ],
       maxTokens: 2048,
-    })
+    }))
 
     return { success: true, reply }
   } catch (error) {

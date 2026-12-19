@@ -42,8 +42,8 @@ export function AudienceTab({ summary, channels, timeSeries, audienceSegments, b
   }
 
   const totalReach = channels.reduce((s, c) => s + c.impressions, 0)
-  const estimatedVisitors = Math.round(summary.totalClicks * 0.667)
-  const leadRate = estimatedVisitors > 0 ? (summary.totalLeads / estimatedVisitors) * 100 : 0
+  const visits = summary.totalVisits
+  const leadRate = visits != null && visits > 0 ? (summary.totalLeads / visits) * 100 : null
 
   // Audience acquisition cost by channel
   const cplData = [...channels]
@@ -93,9 +93,9 @@ export function AudienceTab({ summary, channels, timeSeries, audienceSegments, b
       {/* Summary cards */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          { icon: Users, label: "Охват аудитории", value: fmt(totalReach), sub: "показов за период" },
-          { icon: Target, label: "Уникальных визитов", value: fmt(estimatedVisitors), sub: "оценка" },
-          { icon: UserCheck, label: "Lead Rate", value: `${leadRate.toFixed(2)}%`, sub: "визит → лид" },
+          { icon: Users, label: "Показы", value: fmt(totalReach), sub: "показов за период" },
+          { icon: Target, label: "Визиты", value: visits == null ? "—" : fmt(visits), sub: "фактические данные" },
+          { icon: UserCheck, label: "Lead Rate", value: leadRate == null ? "—" : `${leadRate.toFixed(2)}%`, sub: "визит → лид" },
           { icon: DollarSign, label: "Средний CPL", value: summary.cpl > 0 ? `${fmt(summary.cpl)} ₽` : "—", sub: "стоимость лида" },
         ].map(({ icon: Icon, label, value, sub }) => (
           <div key={label} className="rounded-2xl border border-border bg-card p-4 shadow-sm">
@@ -112,7 +112,7 @@ export function AudienceTab({ summary, channels, timeSeries, audienceSegments, b
       {/* Audience reach over time */}
       {reachTimeSeries.length > 1 && (
         <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-          <p className="mb-4 text-sm font-medium text-foreground">Динамика охвата аудитории</p>
+          <p className="mb-4 text-sm font-medium text-foreground">Динамика показов</p>
           <ResponsiveContainer width="100%" height={200}>
             <LineChart data={reachTimeSeries} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
@@ -121,7 +121,7 @@ export function AudienceTab({ summary, channels, timeSeries, audienceSegments, b
                 tickFormatter={(v: number) => v >= 1000 ? `${(v / 1000).toFixed(0)}К` : String(v)} />
               <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 10, fill: "#6b7280" }} axisLine={false} tickLine={false} width={32} />
               <Tooltip contentStyle={{ border: "1px solid var(--border)", borderRadius: 8, fontSize: 11 }} />
-              <Line yAxisId="left" type="monotone" dataKey="impressions" name="Охват" stroke="#111111" strokeWidth={1.5} dot={false} />
+              <Line yAxisId="left" type="monotone" dataKey="impressions" name="Показы" stroke="#111111" strokeWidth={1.5} dot={false} />
               <Line yAxisId="right" type="monotone" dataKey="leads" name="Лиды" stroke="#3b82f6" strokeWidth={1.5} dot={false} strokeDasharray="5 3" />
             </LineChart>
           </ResponsiveContainer>
@@ -133,7 +133,7 @@ export function AudienceTab({ summary, channels, timeSeries, audienceSegments, b
         {/* Reach by channel */}
         {reachByChannel.length > 0 && (
           <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-            <p className="mb-4 text-sm font-medium text-foreground">Охват по каналам</p>
+            <p className="mb-4 text-sm font-medium text-foreground">Показы по каналам</p>
             <ResponsiveContainer width="100%" height={Math.max(160, reachByChannel.length * 38)}>
               <BarChart data={reachByChannel} layout="vertical" margin={{ top: 0, right: 8, bottom: 0, left: 8 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal={false} />

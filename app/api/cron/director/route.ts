@@ -2,9 +2,9 @@ import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { generateDirectorAnalysis } from "@/lib/services/director.service"
 import { getEffectivePlan } from "@/lib/config/plans"
-import { listMetrics } from "@/lib/actions/metrics"
+import type { Metric } from "@prisma/client"
 import { directorAnalysisSchema } from "@/lib/ai/schemas/directorAnalysis"
-import { createSignal } from "@/lib/actions/inbox"
+import { createInternalSignal as createSignal } from "@/lib/services/inbox.service"
 import {
   computeSummary,
   computeChannelBreakdown,
@@ -14,42 +14,61 @@ import {
 export const runtime = "nodejs"
 export const maxDuration = 300
 
+const MAX_PROJECTS_IN_FLIGHT = 4
+const PROVIDER_TIMEOUT_MS = 45_000
+// Leave room for both provider calls, quota transactions, and writes.
+const LAST_PROJECT_START_MS = 100_000
+
 export async function GET(request: Request): Promise<NextResponse> {
+  const startDeadline = Date.now() + LAST_PROJECT_START_MS
   const authHeader = request.headers.get("Authorization")
   const cronSecret = process.env.CRON_SECRET
 
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
   const activeProjects = await prisma.project.findMany({
     where: { status: "ACTIVE" },
     include: { user: { select: { plan: true, planExpiresAt: true } } },
+    orderBy: { id: "asc" },
   })
+  const attempts = await prisma.aiUsageAttempt.groupBy({
+    by: ["projectId"],
+    where: { task: "DIRECTOR", projectId: { in: activeProjects.map(({ id }) => id) }, isFallback: false },
+    _max: { createdAt: true },
+  })
+  const lastAttempt = new Map(attempts.map(({ projectId, _max }) => [projectId, _max.createdAt?.getTime() ?? 0]))
+  activeProjects.sort((a, b) => (lastAttempt.get(a.id) ?? 0) - (lastAttempt.get(b.id) ?? 0))
 
   let processed = 0
+  let nextProject = 0
   const errors: string[] = []
 
-  for (const project of activeProjects) {
-    try {
-      const plan = getEffectivePlan(project.user.plan, project.user.planExpiresAt)
-      const metrics = await listMetrics(project.id)
-      const artifact = await generateDirectorAnalysis(project, plan, metrics, { force: false })
-      await createInboxSignalsFromDirector(project.id, artifact.payload, metrics)
-      processed++
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Unknown error"
-      errors.push(`${project.id}: ${message}`)
+  async function processProjects() {
+    while (nextProject < activeProjects.length && Date.now() < startDeadline) {
+      const project = activeProjects[nextProject++]!
+      try {
+        const plan = getEffectivePlan(project.user.plan, project.user.planExpiresAt)
+        const metrics = await prisma.metric.findMany({ where: { projectId: project.id }, orderBy: { date: "asc" } })
+        const artifact = await generateDirectorAnalysis(project, plan, metrics, { timeoutMs: PROVIDER_TIMEOUT_MS })
+        await createInboxSignalsFromDirector(project.id, artifact.payload, metrics)
+        processed++
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Unknown error"
+        errors.push(`${project.id}: ${message}`)
+      }
     }
   }
+  await Promise.all(Array.from({ length: Math.min(MAX_PROJECTS_IN_FLIGHT, activeProjects.length) }, processProjects))
 
-  return NextResponse.json({ processed, errors, total: activeProjects.length })
+  return NextResponse.json({ processed, errors, deferred: activeProjects.length - nextProject, total: activeProjects.length })
 }
 
 async function createInboxSignalsFromDirector(
   projectId: string,
   payload: unknown,
-  metrics: ReturnType<typeof listMetrics> extends Promise<infer T> ? T : never
+  metrics: Metric[]
 ): Promise<void> {
   const parsed = directorAnalysisSchema.safeParse(payload)
   if (!parsed.success) return
@@ -115,10 +134,11 @@ async function createInboxSignalsFromDirector(
   const now = new Date()
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
   const prevMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1)
-  const prevMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0)
+  const prevMonthLastDay = new Date(now.getFullYear(), now.getMonth(), 0).getDate()
+  const prevMonthEnd = new Date(now.getFullYear(), now.getMonth() - 1, Math.min(now.getDate(), prevMonthLastDay), 23, 59, 59, 999)
 
-  const currentMetrics = filterByRange(await metrics, monthStart, now)
-  const prevMetrics = filterByRange(await metrics, prevMonthStart, prevMonthEnd)
+  const currentMetrics = filterByRange(metrics, monthStart, now)
+  const prevMetrics = filterByRange(metrics, prevMonthStart, prevMonthEnd)
 
   if (currentMetrics.length > 0 && prevMetrics.length > 0) {
     const current = computeSummary(currentMetrics)
@@ -165,17 +185,17 @@ async function createInboxSignalsFromDirector(
     }
 
     // Top channel signal
-    const channels = computeChannelBreakdown(currentMetrics).sort((a, b) => b.roi - a.roi)
+    const channels = computeChannelBreakdown(currentMetrics).filter(c => c.finance.romi != null).sort((a, b) => (b.finance.romi ?? 0) - (a.finance.romi ?? 0))
     if (channels.length > 1) {
       const best = channels[0]
       const worst = channels[channels.length - 1]
-      if (best.roi > 0 && worst.roi < 0) {
+      if (best.finance.romi != null && worst.finance.romi != null && best.finance.romi > 0 && worst.finance.romi < 0) {
         await createSignal({
           projectId,
           type: "ANOMALY",
           priority: "MEDIUM",
-          title: `${worst.channel} даёт отрицательный ROI`,
-          body: `ROI канала ${worst.channel}: ${worst.roi.toFixed(1)}%. Рассмотрите перераспределение бюджета в ${best.channel} (ROI ${best.roi.toFixed(1)}%).`,
+          title: `${worst.channel} даёт отрицательный ROMI`,
+          body: `ROMI канала ${worst.channel}: ${worst.finance.romi.toFixed(1)}%. Проверьте полноту затрат и атрибуцию перед изменением бюджета.`,
           action: "Открыть аналитику",
           actionHref: "/analytics",
         })

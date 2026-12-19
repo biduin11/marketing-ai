@@ -396,8 +396,8 @@ const periodComparisonMetricsSchema = z.object({
   leads: z.number(),
   clicks: z.number(),
   impressions: z.number(),
-  roi: z.number(),
-  cac: z.number(),
+  roi: z.number().nullable(),
+  cac: z.number().nullable(),
   cpl: z.number(),
 })
 
@@ -426,6 +426,8 @@ export async function generatePeriodComment(
 
   try {
     const result = await routeAI({
+    userId: project.userId,
+    projectId: project.id,
       task: "PERIOD_COMPARISON",
       plan: gate.plan,
       system: periodComparisonSystem,

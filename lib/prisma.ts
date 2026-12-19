@@ -9,8 +9,14 @@ class ConfiguredPrismaPg extends PrismaPg {
   private readonly databaseUrl: string
 
   constructor(databaseUrl: string) {
-    super({ connectionString: databaseUrl })
-    this.databaseUrl = databaseUrl
+    const url = URL.canParse(databaseUrl) ? new URL(databaseUrl) : null
+    if (url?.hostname.endsWith(".neon.tech") && url.searchParams.get("sslmode") === "require" &&
+        !url.searchParams.has("uselibpqcompat")) {
+      url.searchParams.set("sslmode", "verify-full")
+    }
+    const connectionString = url?.toString() ?? databaseUrl
+    super({ connectionString, connectionTimeoutMillis: 10_000 })
+    this.databaseUrl = connectionString
   }
 
   override async connect() {
@@ -37,6 +43,8 @@ function createPrismaClient() {
   const adapter = new ConfiguredPrismaPg(process.env.DATABASE_URL?.trim() ?? "")
   return new PrismaClient({
     adapter,
+    // Neon connections may need a fresh TLS handshake when requests arrive concurrently.
+    transactionOptions: { maxWait: 15000, timeout: 30000 },
     log:
       process.env.NODE_ENV === "development"
         ? ["error", "warn"]

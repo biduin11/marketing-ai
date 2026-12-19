@@ -56,6 +56,8 @@ export async function generateCompanyAnalysis(
   const system = skillsPrompt ? `${companyAnalysisSystem}\n\n---\n\n${skillsPrompt}` : companyAnalysisSystem
 
   const { data, model } = await routeAI({
+    userId: project.userId,
+    projectId: project.id,
     task: "COMPANY_ANALYSIS",
     plan,
     system,

@@ -51,6 +51,8 @@ async function analyzeReputation(
       : ""
 
   const { data, model } = await routeAI({
+    userId: project.userId,
+    projectId: project.id,
     task: "REPUTATION",
     plan,
     system: reputationSystem,

@@ -1,19 +1,23 @@
 "use server"
 
 import { auth } from "@/auth"
+import { randomUUID } from "node:crypto"
+import { requireProvider } from "@/lib/ai/provider-config"
+import { trackAiAttempt } from "@/lib/ai/usage-context"
 import { prisma } from "@/lib/prisma"
 import { generateTextWithOpenAI } from "@/lib/ai/generate-with-openai"
+import { OPENAI_FAST_MODEL } from "@/lib/ai/models"
 import { getLatestArtifact } from "@/lib/services/artifacts"
 import { canGenerateAi } from "@/lib/gates"
 import { z } from "zod"
 
 const contentWriteSchema = z.object({
   projectId: z.string().min(1),
-  title: z.string().min(1),
+  title: z.string().min(1).max(500),
   type: z.enum(["reels", "post", "stories", "email"]),
   category: z.enum(["educational", "engagement", "sales"]),
-  platform: z.string().optional(),
-  hook: z.string().optional(),
+  platform: z.string().max(200).optional(),
+  hook: z.string().max(2000).optional(),
 })
 
 type WriteResult =
@@ -97,10 +101,11 @@ ${type === "email" ? `- Тема письма: дай вариант темы в
 Пиши по-русски. Готовый текст — сразу, без вступлений.`
 
   try {
-    const text = await generateTextWithOpenAI({
+    requireProvider("openai")
+    const text = await trackAiAttempt({ requestId: randomUUID(), userId: session.user.id, projectId, task: "CONTENT_WRITE", plan: gate.plan, provider: "openai", model: OPENAI_FAST_MODEL, isFallback: false }, () => generateTextWithOpenAI({
       messages: [{ role: "user", content: prompt }],
       maxTokens: 2000,
-    })
+    }))
 
     return { success: true, text }
   } catch (error) {

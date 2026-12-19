@@ -62,6 +62,8 @@ export async function generateProductAnalysis(
   }
 
   const { data, model } = await routeAI({
+    userId: project.userId,
+    projectId: project.id,
     task: "PRODUCT",
     plan,
     system: productAnalysisSystem,
