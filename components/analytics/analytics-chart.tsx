@@ -12,7 +12,7 @@ import {
   Legend,
 } from "recharts"
 import type { TimeSeriesPoint } from "@/lib/services/analytics.service"
-import { ChevronDown } from "lucide-react"
+import { groupByWeek } from "@/lib/analytics-display"
 
 interface AnalyticsChartProps {
   data: TimeSeriesPoint[]
@@ -28,53 +28,9 @@ const LINES = [
   { key: "spend", label: "Расходы", color: "var(--chart-2)", yAxis: "right" },
 ] as const
 
-function weekKey(dateStr: string): string {
-  const d = new Date(dateStr)
-  const year = d.getFullYear()
-  const start = new Date(year, 0, 1)
-  const week = Math.ceil(
-    ((d.getTime() - start.getTime()) / 86400000 + start.getDay() + 1) / 7
-  )
-  return `${year}-W${week.toString().padStart(2, "0")}`
-}
-
-function aggregateByWeek(
-  data: TimeSeriesPoint[]
-): (TimeSeriesPoint & { dateLabel: string; sales: number })[] {
-  const map = new Map<
-    string,
-    { spend: number; revenue: number; clicks: number; leads: number; impressions: number; count: number }
-  >()
-  for (const p of data) {
-    const k = weekKey(p.date)
-    const ex = map.get(k) ?? { spend: 0, revenue: 0, clicks: 0, leads: 0, impressions: 0, count: 0 }
-    map.set(k, {
-      spend: ex.spend + p.spend,
-      revenue: ex.revenue + p.revenue,
-      clicks: ex.clicks + p.clicks,
-      leads: ex.leads + p.leads,
-      impressions: ex.impressions + p.impressions,
-      count: ex.count + 1,
-    })
-  }
-  return Array.from(map.entries())
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([key, v]) => ({
-      date: key,
-      dateLabel: key,
-      spend: v.spend,
-      revenue: v.revenue,
-      clicks: v.clicks,
-      leads: v.leads,
-      impressions: v.impressions,
-      sales: Math.round(v.leads * 0.278),
-    }))
-}
-
 function formatDate(dateStr: string): string {
-  if (dateStr.includes("W")) return dateStr
   const d = new Date(dateStr)
-  return d.toLocaleDateString("ru-RU", { day: "numeric", month: "short" })
+  return d.toLocaleDateString("ru-RU", { day: "numeric", month: "short", timeZone: "UTC" })
 }
 
 function fmtTick(v: number): string {
@@ -85,7 +41,6 @@ function fmtTick(v: number): string {
 
 export function AnalyticsChart({ data }: AnalyticsChartProps) {
   const [grouping, setGrouping] = useState<Grouping>("day")
-  const [open, setOpen] = useState(false)
 
   if (!data.length) {
     return (
@@ -95,47 +50,30 @@ export function AnalyticsChart({ data }: AnalyticsChartProps) {
     )
   }
 
-  const chartData =
-    grouping === "week"
-      ? aggregateByWeek(data)
-      : data.map((p) => ({
-          ...p,
-          dateLabel: formatDate(p.date),
-          sales: Math.round(p.leads * 0.278),
-        }))
+  const chartData = (grouping === "week" ? groupByWeek(data) : data).map(point => ({
+    ...point,
+    dateLabel: formatDate(point.date),
+  }))
 
   return (
     <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-      <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-sm font-medium text-foreground">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-medium text-foreground">
           Динамика по всем каналам
-        </h3>
-        <div className="relative">
-          <button
-            onClick={() => setOpen((o) => !o)}
-            className="flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs text-muted-foreground hover:bg-muted"
-          >
-            {grouping === "day" ? "По дням" : "По неделям"}
-            <ChevronDown className="size-3" />
-          </button>
-          {open && (
-            <div className="absolute right-0 top-full z-10 mt-1 w-32 rounded-lg border border-border bg-card shadow-md">
-              {(["day", "week"] as Grouping[]).map((g) => (
-                <button
-                  key={g}
-                  onClick={() => { setGrouping(g); setOpen(false) }}
-                  className="block w-full px-3 py-2 text-left text-xs text-foreground hover:bg-muted"
-                >
-                  {g === "day" ? "По дням" : "По неделям"}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        </h2>
+        <select
+          aria-label="Группировка по времени"
+          className="min-h-11 rounded-md border border-input bg-card px-2 text-sm sm:min-h-9"
+          value={grouping}
+          onChange={event => setGrouping(event.target.value as Grouping)}
+        >
+          <option value="day">По дням</option>
+          <option value="week">По неделям</option>
+        </select>
       </div>
 
       <ResponsiveContainer width="100%" height={280}>
-        <LineChart data={chartData} margin={{ top: 4, right: 48, bottom: 0, left: 8 }}>
+        <LineChart data={chartData} margin={{ top: 4, right: 0, bottom: 0, left: 8 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
           <XAxis
             dataKey="dateLabel"
@@ -162,18 +100,20 @@ export function AnalyticsChart({ data }: AnalyticsChartProps) {
             width={44}
           />
           <Tooltip
+            itemStyle={{ color: "var(--foreground)" }}
             contentStyle={{
               border: "1px solid var(--border)",
               borderRadius: 8,
-              fontSize: 11,
+              fontSize: 12,
+              backgroundColor: "var(--card)",
               padding: "6px 10px",
             }}
             labelStyle={{ fontWeight: 600, marginBottom: 4 }}
           />
           <Legend
-            wrapperStyle={{ fontSize: 11, paddingTop: 12 }}
+            wrapperStyle={{ fontSize: 12, paddingTop: 12 }}
             formatter={(value: string) =>
-              LINES.find((l) => l.key === value)?.label ?? value
+              <span className="text-foreground">{value}</span>
             }
           />
           {LINES.map((line) => (
@@ -182,10 +122,10 @@ export function AnalyticsChart({ data }: AnalyticsChartProps) {
               yAxisId={line.yAxis}
               type="monotone"
               dataKey={line.key}
-              name={line.key}
+              name={line.label}
               stroke={line.color}
               strokeWidth={1.5}
-              dot={false}
+              dot={chartData.length === 1 ? { r: 3 } : false}
               activeDot={{ r: 3 }}
             />
           ))}

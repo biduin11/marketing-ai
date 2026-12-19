@@ -4,7 +4,7 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import {
-  Sparkles,
+  ChartNoAxesCombined,
   RefreshCw,
   Loader2,
   Package,
@@ -35,14 +35,6 @@ interface ProductTabProps {
   version: number | null
   generatedAt: string | null
 }
-
-const GEN_STEPS = [
-  { id: "portfolio", label: "Оцениваю силу продуктовой линейки" },
-  { id: "products", label: "Анализирую каждый продукт" },
-  { id: "bcg", label: "Строю BCG-матрицу и жизненный цикл" },
-  { id: "abc", label: "Провожу ABC-анализ ассортимента" },
-  { id: "save", label: "Формирую стратегию и сохраняю" },
-]
 
 const TAG_VARIANT: Record<ProductAnalysis["products"][number]["tagColor"], "success" | "warning" | "danger" | "neutral" | "muted"> = {
   success: "success",
@@ -134,9 +126,9 @@ export function ProductTab({ projectId, analysis, version, generatedAt }: Produc
         ) : analysis ? (
           <RefreshCw className="size-3.5" />
         ) : (
-          <Sparkles className="size-3.5" />
+          <ChartNoAxesCombined className="size-3.5" />
         )}
-        {analysis ? "Регенерировать" : "Сгенерировать анализ продуктов"}
+        {analysis ? "Обновить" : "Сгенерировать анализ продуктов"}
       </Button>
     </div>
   )
@@ -145,7 +137,7 @@ export function ProductTab({ projectId, analysis, version, generatedAt }: Produc
     return (
       <div className="space-y-6">
         {header}
-        <GenerationProgress steps={GEN_STEPS} completed={genCompleted} error={genError} />
+        <GenerationProgress label="Идёт анализ ассортимента" completed={genCompleted} error={genError} />
       </div>
     )
   }
@@ -154,7 +146,7 @@ export function ProductTab({ projectId, analysis, version, generatedAt }: Produc
     return (
       <div className="space-y-6">
         {header}
-        <div className="flex min-h-[50vh] items-center justify-center">
+        <div className="flex items-center justify-center">
           <EmptyState
             icon={Package}
             title="Анализ продуктов не создан"
@@ -286,7 +278,7 @@ export function ProductTab({ projectId, analysis, version, generatedAt }: Produc
         <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
           <div className="mb-3 flex items-center gap-2">
             <span className="flex size-8 items-center justify-center rounded-lg bg-foreground">
-              <Sparkles className="size-4 text-background" />
+              <ChartNoAxesCombined className="size-4 text-background" />
             </span>
             <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               AI Insight
@@ -453,7 +445,7 @@ export function ProductTab({ projectId, analysis, version, generatedAt }: Produc
         <div className="flex flex-wrap items-start justify-between gap-6">
           <div className="min-w-0 flex-1">
             <div className="mb-2 flex items-center gap-2">
-              <Sparkles className="size-4 text-muted-foreground" />
+              <ChartNoAxesCombined className="size-4 text-muted-foreground" />
               <h3 className="text-sm font-semibold text-foreground">Продуктовая стратегия AI</h3>
             </div>
             <p className="text-sm leading-relaxed text-muted-foreground">

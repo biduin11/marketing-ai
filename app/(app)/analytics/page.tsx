@@ -10,7 +10,8 @@ import { getLatestArtifact } from "@/lib/services/artifacts"
 import { contentPlanSchema } from "@/lib/ai/schemas/contentPlan"
 import { audienceSegmentsSchema, buyerPersonaSchema } from "@/lib/ai/schemas/audience"
 
-export default async function AnalyticsPage() {
+export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<{ channel?: string; tab?: string }> }) {
+  const { channel, tab } = await searchParams
   const projectId = await getActiveProjectId()
 
   if (!projectId) {
@@ -62,6 +63,8 @@ export default async function AnalyticsPage() {
 
   return (
     <AnalyticsView
+      initialChannel={typeof channel === "string" ? channel : undefined}
+      initialTab={tab === "campaigns" ? "campaigns" : undefined}
       projectId={project.id}
       metrics={metrics}
       channels={channels}

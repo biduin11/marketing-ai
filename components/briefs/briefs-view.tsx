@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 import { toast } from "sonner"
-import { Plus, Copy, Trash2, Loader2, ClipboardList, Sparkles } from "lucide-react"
+import { Plus, Copy, Trash2, Loader2, ClipboardList, FilePenLine } from "lucide-react"
 import type { BriefType } from "@prisma/client"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
@@ -34,15 +34,14 @@ import { cn } from "@/lib/utils"
 const BRIEF_TYPES: {
   value: BriefType
   label: string
-  emoji: string
   sub: string
 }[] = [
-  { value: "VIDEO", label: "Видео / Reels", emoji: "🎬", sub: "Сценарий и техзадание" },
-  { value: "DESIGN_POST", label: "Дизайн поста", emoji: "🎨", sub: "Макет для соцсетей" },
-  { value: "DESIGN_STORY", label: "Stories", emoji: "📱", sub: "Вертикальный формат" },
-  { value: "LANDING", label: "Лендинг", emoji: "🌐", sub: "Структура страницы" },
-  { value: "PHOTO", label: "Фотосессия", emoji: "📸", sub: "ТЗ для фотографа" },
-  { value: "COPYWRITING", label: "Копирайтинг", emoji: "✍️", sub: "Текст и статья" },
+  { value: "VIDEO", label: "Видео / Reels", sub: "Сценарий и техзадание" },
+  { value: "DESIGN_POST", label: "Дизайн поста", sub: "Макет для соцсетей" },
+  { value: "DESIGN_STORY", label: "Stories", sub: "Вертикальный формат" },
+  { value: "LANDING", label: "Лендинг", sub: "Структура страницы" },
+  { value: "PHOTO", label: "Фотосессия", sub: "ТЗ для фотографа" },
+  { value: "COPYWRITING", label: "Копирайтинг", sub: "Текст и статья" },
 ]
 const BRIEF_TYPE_LABEL: Record<BriefType, string> = Object.fromEntries(
   BRIEF_TYPES.map((t) => [t.value, t.label])
@@ -196,12 +195,11 @@ export function BriefsView({ projectId, initialBriefs }: BriefsViewProps) {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-heading text-h3 text-foreground">
+          <h1 className="font-heading text-h2 text-foreground">
             Брифы для подрядчиков
-          </h2>
+          </h1>
           <p className="text-sm text-muted-foreground">
-            AI заполняет бриф данными вашего проекта — подрядчик получает всё
-            необходимое без уточнений
+            Выберите формат и уточните задачу для исполнителя.
           </p>
         </div>
         {briefs.length > 0 && (
@@ -213,11 +211,11 @@ export function BriefsView({ projectId, initialBriefs }: BriefsViewProps) {
       </div>
 
       {briefs.length === 0 ? (
-        <div className="flex h-[50vh] items-center justify-center">
+        <div className="flex items-center justify-center">
           <EmptyState
             icon={ClipboardList}
             title="Брифов пока нет"
-            description="Создайте первый бриф — AI заполнит его данными вашего проекта."
+            description="Данные о компании и аудитории подтянутся из проекта."
             action={
               <Button size="sm" onClick={openCreate}>
                 <Plus className="size-3.5" />
@@ -313,7 +311,7 @@ export function BriefsView({ projectId, initialBriefs }: BriefsViewProps) {
           </DialogHeader>
 
           {step === 1 ? (
-            <div className="grid grid-cols-2 gap-3 py-2">
+            <div className="grid grid-cols-1 gap-2 py-2 sm:grid-cols-2">
               {BRIEF_TYPES.map((t) => (
                 <button
                   key={t.value}
@@ -326,7 +324,6 @@ export function BriefsView({ projectId, initialBriefs }: BriefsViewProps) {
                       : "border-border hover:bg-muted"
                   )}
                 >
-                  <span className="mb-1 block text-2xl">{t.emoji}</span>
                   <p
                     className={cn(
                       "text-sm font-medium",
@@ -362,13 +359,13 @@ export function BriefsView({ projectId, initialBriefs }: BriefsViewProps) {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Психотип аудитории</Label>
+                <Label htmlFor="brief-audience">Психотип аудитории</Label>
                 <Select
                   value={psychotype}
                   onValueChange={(v) => v && setPsychotype(v as PsychotypeKey)}
                 >
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
+                  <SelectTrigger id="brief-audience" className="w-full">
+                    <SelectValue>{PSYCHOTYPES.find(p => p.value === psychotype)?.label}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {PSYCHOTYPES.map((p) => (
@@ -384,7 +381,7 @@ export function BriefsView({ projectId, initialBriefs }: BriefsViewProps) {
 
           {step === 2 && (
             <DialogFooter>
-              <Button variant="outline" size="sm" onClick={() => setStep(1)}>
+              <Button variant="outline" size="sm" disabled={generating} onClick={() => setStep(1)}>
                 Назад
               </Button>
               <Button
@@ -394,9 +391,9 @@ export function BriefsView({ projectId, initialBriefs }: BriefsViewProps) {
                 {generating ? (
                   <Loader2 className="size-3.5 animate-spin" />
                 ) : (
-                  <Sparkles className="size-3.5" />
+                  <FilePenLine className="size-3.5" />
                 )}
-                Сгенерировать бриф
+                Подготовить бриф
               </Button>
             </DialogFooter>
           )}

@@ -99,9 +99,7 @@ export function PlanCard({ planName, planExpiresAt }: PlanCardProps) {
 
   return (
     <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-      <p className="mb-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        Тариф
-      </p>
+      <h2 className="mb-4 text-lg font-semibold">Тариф</h2>
 
       {renewableTier && (
         <div className="mb-4 flex items-center justify-between rounded-xl border border-border bg-muted/30 px-4 py-3">
@@ -133,7 +131,7 @@ export function PlanCard({ planName, planExpiresAt }: PlanCardProps) {
                 isCurrent ? "border-foreground bg-foreground text-background" : "border-border"
               }`}
             >
-              <div className="mb-1 flex items-center justify-between">
+              <div className="mb-1 flex flex-wrap items-center justify-between gap-1">
                 <p className="text-sm font-semibold">{PLAN_LABELS[tier]}</p>
                 {isCurrent && (
                   <span className="rounded-full bg-background px-2 py-0.5 text-xs font-medium text-foreground">

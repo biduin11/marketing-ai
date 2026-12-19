@@ -31,7 +31,7 @@ const CHANNEL_COLORS = [
 export function AudienceTab({ summary, channels, timeSeries, audienceSegments, buyerPersona }: AudienceTabProps) {
   if (!channels.length) {
     return (
-      <div className="flex h-[40vh] items-center justify-center">
+      <div className="flex items-center justify-center">
         <EmptyState
           icon={Users}
           title="Нет данных по аудитории"

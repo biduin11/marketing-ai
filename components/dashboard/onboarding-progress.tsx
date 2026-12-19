@@ -33,7 +33,8 @@ export function OnboardingProgress({ steps }: OnboardingProgressProps) {
     <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
       {/* Header */}
       <button
-        className="flex w-full items-center gap-3 px-5 py-4 text-left"
+        aria-expanded={expanded}
+        className="flex w-full items-center gap-3 px-4 py-4 text-left sm:px-6"
         onClick={() => setExpanded((v) => !v)}
       >
         <div className="flex-1">
@@ -48,7 +49,7 @@ export function OnboardingProgress({ steps }: OnboardingProgressProps) {
           {/* Progress bar */}
           <div className="mt-2 h-1.5 w-full rounded-full bg-muted">
             <div
-              className="h-full rounded-full bg-foreground transition-all duration-500"
+              className="h-full rounded-full bg-brand transition-all duration-500"
               style={{ width: `${percent}%` }}
             />
           </div>
@@ -62,21 +63,22 @@ export function OnboardingProgress({ steps }: OnboardingProgressProps) {
 
       {/* Steps */}
       {expanded && (
-        <div className="border-t border-border px-5 py-3 space-y-1">
+        <div className="grid gap-1 border-t p-2 sm:grid-cols-2 xl:grid-cols-3">
           {steps.map((step) => (
-            <div
+            <Link
+              href={step.href}
               key={step.id}
               className={cn(
-                "flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors",
+                "flex items-center gap-3 rounded-md px-3 py-3 transition-colors",
                 !step.done && step.id === nextStep?.id
-                  ? "bg-muted"
+                  ? "bg-brand-subtle hover:underline"
                   : "hover:bg-muted/50"
               )}
             >
               {step.done ? (
                 <CheckCircle2 className="size-4 shrink-0 text-success" />
               ) : (
-                <Circle className="size-4 shrink-0 text-muted-foreground/40" />
+                <Circle className="size-4 shrink-0 text-muted-foreground" />
               )}
               <div className="flex-1 min-w-0">
                 <p
@@ -91,16 +93,8 @@ export function OnboardingProgress({ steps }: OnboardingProgressProps) {
                   <p className="text-xs text-muted-foreground">{step.description}</p>
                 )}
               </div>
-              {!step.done && (
-                <Link
-                  href={step.href}
-                  className="flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted transition-colors shrink-0"
-                >
-                  {step.id === nextStep?.id ? "Начать" : "Открыть"}
-                  <ArrowRight className="size-3" />
-                </Link>
-              )}
-            </div>
+              {!step.done && <ArrowRight className="size-4 shrink-0 text-muted-foreground" />}
+            </Link>
           ))}
         </div>
       )}

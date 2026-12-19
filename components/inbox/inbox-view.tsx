@@ -10,7 +10,7 @@ import {
   Crosshair,
   FlaskConical,
   LayoutList,
-  Sparkles,
+  Inbox,
   Zap,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -92,14 +92,14 @@ export function InboxView({ projectId, signals: initialSignals }: InboxViewProps
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="font-heading text-h2 text-foreground flex items-center gap-2">
             <Bell className="size-5" />
-            Входящие
+            Уведомления
           </h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            AI-сигналы и рекомендации по проекту
+            Изменения показателей и рекомендации по проекту
           </p>
         </div>
         {unreadCount > 0 && (
@@ -111,7 +111,7 @@ export function InboxView({ projectId, signals: initialSignals }: InboxViewProps
             className="gap-1.5"
           >
             <CheckCheck className="size-3.5" />
-            Всё прочитано
+            Отметить все прочитанными
           </Button>
         )}
       </div>
@@ -121,9 +121,10 @@ export function InboxView({ projectId, signals: initialSignals }: InboxViewProps
         {(["unread", "all"] as const).map((tab) => (
           <button
             key={tab}
+            aria-pressed={filter === tab}
             onClick={() => setFilter(tab)}
             className={cn(
-              "flex-1 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
+              "min-h-11 flex-auto rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
               filter === tab
                 ? "bg-card text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
@@ -141,10 +142,10 @@ export function InboxView({ projectId, signals: initialSignals }: InboxViewProps
         <EmptyState
           text={
             filter === "unread"
-              ? "Нет непрочитанных сигналов. Хорошая работа!"
-              : "Пока нет сигналов. AI начнёт их генерировать после анализа данных проекта."
+              ? "Все уведомления прочитаны."
+              : "После анализа проекта здесь появятся уведомления."
           }
-          icon={<Sparkles className="size-8 text-muted-foreground/40" />}
+          icon={<Inbox className="size-8 text-muted-foreground/40" />}
         />
       ) : (
         <ul className="space-y-2">
@@ -181,7 +182,7 @@ export function InboxView({ projectId, signals: initialSignals }: InboxViewProps
                       >
                         {PRIORITY_LABEL[signal.priority]}
                       </span>
-                      <span className="text-xs text-muted-foreground/60 ml-auto">
+                      <span className="text-xs text-muted-foreground ml-auto">
                         {formatDate(signal.createdAt)}
                       </span>
                     </div>

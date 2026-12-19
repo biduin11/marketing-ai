@@ -31,16 +31,6 @@ interface ReputationViewProps {
   searchedAt: string | null
 }
 
-const GEN_STEPS = [
-  { id: "yandex", label: "Ищу отзывы на Яндекс.Картах" },
-  { id: "twogis", label: "Ищу отзывы на 2ГИС" },
-  { id: "other", label: "Ищу отзывы на других площадках" },
-  { id: "analyze", label: "Анализирую тональность и паттерны" },
-  { id: "save", label: "Сохраняю результат" },
-]
-
-const MANUAL_STEPS = GEN_STEPS.slice(-2)
-
 const URGENCY_TONE: Record<ReputationRecommendation["urgency"], StatusTone> = {
   high: "danger",
   medium: "warning",
@@ -216,7 +206,7 @@ export function ReputationView({
     return (
       <div className="space-y-6">
         {header}
-        <GenerationProgress steps={mode === "manual" ? MANUAL_STEPS : GEN_STEPS} completed={genCompleted} error={genError} />
+        <GenerationProgress label="Идёт анализ отзывов" completed={genCompleted} error={genError} />
       </div>
     )
   }
@@ -225,7 +215,7 @@ export function ReputationView({
     return (
       <div className="space-y-6">
         {header}
-        <div className="flex min-h-[50vh] items-center justify-center">
+        <div className="flex items-center justify-center">
           <EmptyState
             icon={Star}
             title="Анализ ещё не запускался"

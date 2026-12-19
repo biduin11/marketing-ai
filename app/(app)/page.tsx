@@ -33,7 +33,7 @@ export default async function HomePage() {
 
   if (projects.length === 0) {
     return (
-      <div className="flex min-h-[70vh] items-center justify-center px-4">
+      <div className="flex min-h-[70dvh] items-center justify-center">
         <OnboardingWizard />
       </div>
     )
@@ -71,16 +71,18 @@ export default async function HomePage() {
   const prevMonthLastDay = new Date(now.getFullYear(), now.getMonth(), 0).getDate()
   const prevMonthEnd = new Date(now.getFullYear(), now.getMonth() - 1, Math.min(now.getDate(), prevMonthLastDay), 23, 59, 59, 999)
 
-  const [project, metrics, directorArtifact, tasks, reports, strategyArtifact, contentArtifact, companyArtifact, audienceArtifact, offerArtifact] =
+  const [project, metrics, directorArtifact, strategies, reports, contentArtifact, companyArtifact, audienceArtifact, offerArtifact] =
     await Promise.all([
       prisma.project.findUnique({ where: { id: projectId } }),
       listMetrics(projectId),
       getLatestArtifact(projectId, "DIRECTOR_DAILY"),
-      prisma.strategyTask.findMany({
-        where: { projectId, done: false },
-        take: 5,
-        orderBy: { updatedAt: "asc" },
-      }),
+      Promise.all((["STRATEGY_30", "STRATEGY_90", "STRATEGY_180", "STRATEGY_365"] as const).map(type =>
+        prisma.aiArtifact.findFirst({
+          where: { projectId, type },
+          orderBy: { version: "desc" },
+          select: { id: true, payload: true, tasks: { where: { done: true }, select: { taskKey: true } } },
+        })
+      )),
       prisma.aiArtifact.findMany({
         where: {
           projectId,
@@ -96,7 +98,6 @@ export default async function HomePage() {
         take: 3,
         select: { id: true, type: true, createdAt: true },
       }),
-      getLatestArtifact(projectId, "STRATEGY_30"),
       getLatestArtifact(projectId, "CONTENT_PLAN"),
       getLatestArtifact(projectId, "COMPANY_ANALYSIS"),
       getLatestArtifact(projectId, "AUDIENCE_SEGMENTS"),
@@ -137,11 +138,23 @@ export default async function HomePage() {
     : null
   const analysis = parseResult?.success ? parseResult.data : null
 
-  // Strategy KPIs from STRATEGY_30
-  const strategyParsed = strategyArtifact
-    ? strategySchema.safeParse(strategyArtifact.payload)
-    : null
-  const strategyKpis = strategyParsed?.success ? strategyParsed.data.kpi : []
+  // Completion records only exist after the first toggle. New tasks live in the roadmap.
+  const plans = strategies.flatMap(artifact => {
+    if (!artifact) return []
+    const parsed = strategySchema.safeParse(artifact.payload)
+    return parsed.success ? [{ ...artifact, plan: parsed.data }] : []
+  })
+  const strategyKpis = plans[0]?.plan.kpi ?? []
+  const tasks = plans.flatMap(({ id, plan, tasks }) => {
+    const done = new Set(tasks.map(task => task.taskKey))
+    return plan.roadmap.flatMap((item, index) => {
+      const taskKey = "roadmap-" + index
+      return done.has(taskKey) ? [] : [{
+        id: id + ":" + taskKey, artifactId: id, taskKey, done: false,
+        label: item.task, dueDate: item.dueDate,
+      }]
+    })
+  }).slice(0, 5)
 
   // Today's content items: match by day of month
   const todayDay = now.getDate()
@@ -180,7 +193,7 @@ export default async function HomePage() {
       label: "Стратегия",
       description: "Получите 30-дневный план действий",
       href: "/strategy",
-      done: !!strategyArtifact,
+      done: plans.length > 0,
     },
     {
       id: "content",
@@ -207,12 +220,7 @@ export default async function HomePage() {
       summary={summary}
       prevSummary={prevSummary}
       channels={channels}
-      tasks={tasks.map((t) => ({
-        id: t.id,
-        artifactId: t.artifactId,
-        taskKey: t.taskKey,
-        done: t.done,
-      }))}
+      tasks={tasks}
       reports={reports.map((r) => ({
         id: r.id,
         type: r.type as string,

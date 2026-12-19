@@ -4,7 +4,7 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import {
-  Sparkles,
+  FileChartColumn,
   RefreshCw,
   Loader2,
   FileText,
@@ -308,9 +308,9 @@ export function ReportsView({ projectId, weekly, monthly, quarterly }: ReportsVi
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-heading text-h3 text-foreground">Отчёты</h2>
+          <h1 className="font-heading text-h2 text-foreground">Отчёты</h1>
           <p className="text-sm text-muted-foreground">
-            AI-резюме для руководителя с экспортом в PDF
+            Итоги работы и рекомендации для руководителя
           </p>
         </div>
         {currentEntry && (
@@ -331,15 +331,16 @@ export function ReportsView({ projectId, weekly, monthly, quarterly }: ReportsVi
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 rounded-xl bg-muted p-1">
+      <div className="flex flex-col gap-1 rounded-xl bg-muted p-1 sm:flex-row">
         {TABS.map((t) => (
           <button
             key={t.id}
+            aria-pressed={activeTab === t.id}
             onClick={() => handleTabChange(t.id)}
             className={
               activeTab === t.id
-                ? "flex-1 rounded-lg bg-card px-3 py-1.5 text-sm font-medium text-foreground shadow-sm"
-                : "flex-1 rounded-lg px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground"
+                ? "min-h-11 flex-1 rounded-lg sm:min-h-9 bg-card px-3 py-1.5 text-sm font-medium text-foreground shadow-sm"
+                : "min-h-11 flex-1 rounded-lg sm:min-h-9 px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground"
             }
           >
             {t.label}
@@ -348,23 +349,23 @@ export function ReportsView({ projectId, weekly, monthly, quarterly }: ReportsVi
       </div>
 
       {/* Period picker */}
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:items-end">
         <div>
-          <Label className="mb-1 block text-xs text-muted-foreground">Начало периода</Label>
+          <Label htmlFor="report-from" className="mb-1 block text-xs text-muted-foreground">Начало периода</Label>
           <Input
-            type="date"
+            id="report-from" type="date"
             value={from}
             onChange={(e) => setFrom(e.target.value)}
-            className="w-40"
+            className="w-full sm:w-40"
           />
         </div>
         <div>
-          <Label className="mb-1 block text-xs text-muted-foreground">Конец периода</Label>
+          <Label htmlFor="report-to" className="mb-1 block text-xs text-muted-foreground">Конец периода</Label>
           <Input
-            type="date"
+            id="report-to" type="date"
             value={to}
             onChange={(e) => setTo(e.target.value)}
-            className="w-40"
+            className="w-full sm:w-40"
           />
         </div>
         {currentEntry ? (
@@ -379,19 +380,19 @@ export function ReportsView({ projectId, weekly, monthly, quarterly }: ReportsVi
           </Button>
         ) : (
           <Button size="sm" onClick={() => generate(false)} disabled={loading}>
-            {loading ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />}
-            Сгенерировать отчёт
+            {loading ? <Loader2 className="size-3.5 animate-spin" /> : <FileChartColumn className="size-3.5" />}
+            Создать отчёт
           </Button>
         )}
       </div>
 
       {/* Report display */}
       {!currentEntry ? (
-        <div className="flex h-[40vh] items-center justify-center">
+        <div className="flex items-center justify-center">
           <EmptyState
             icon={FileText}
             title="Отчёт не создан"
-            description="Выберите период и нажмите «Сгенерировать отчёт» — AI составит резюме для руководителя."
+            description="Укажите даты. Готовый отчёт можно скачать в PDF."
           />
         </div>
       ) : (
@@ -400,7 +401,7 @@ export function ReportsView({ projectId, weekly, monthly, quarterly }: ReportsVi
           <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
             <div className="flex items-start gap-4">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-foreground text-background">
-                <Sparkles className="size-5" />
+                <FileChartColumn className="size-5" />
               </span>
               <div className="min-w-0 flex-1">
                 <div className="mb-1.5 flex flex-wrap items-center gap-2">

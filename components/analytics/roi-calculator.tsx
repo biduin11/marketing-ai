@@ -13,6 +13,7 @@ interface RoiCalculatorProps {
   /** Средний CPL по всем каналам за последние 30 дней */
   avgCpl: number
   /** Конверсия лид → продажа, % (из анкеты проекта) */
+  estimatedConversion: boolean
   conversionRate: number
   /** Средний чек, ₽ (из анкеты проекта) */
   avgCheck: number
@@ -29,6 +30,7 @@ function formatRub(value: number): string {
 export function RoiCalculator({
   avgCpl,
   conversionRate,
+  estimatedConversion,
   avgCheck,
   channelMetrics,
   hasRealMetrics,
@@ -59,23 +61,22 @@ export function RoiCalculator({
 
   return (
     <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-      <h3 className="mb-1 text-base font-semibold text-foreground">
+      <h2 className="mb-1 text-base font-semibold text-foreground">
         Калькулятор окупаемости
-      </h3>
+      </h2>
       <p className="mb-6 text-xs text-muted-foreground">
-        Введите планируемый бюджет — получите прогноз на основе ваших реальных
-        метрик
+        Для прогноза используем стоимость лида за последние 30 дней и данные карточки компании.
       </p>
 
       {/* Выбор канала */}
       <div className="mb-4">
-        <label className="mb-1 block text-xs font-medium text-muted-foreground">
+        <label htmlFor="roi-channel" className="mb-1 block text-xs font-medium text-muted-foreground">
           Канал продвижения
         </label>
-        <select
+        <select id="roi-channel"
           value={channel}
           onChange={(e) => setChannel(e.target.value)}
-          className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground focus:outline-none"
+          className="min-h-11 w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground focus:outline-none"
         >
           <option value="">Все каналы (средние метрики)</option>
           {channelMetrics.map((c) => (
@@ -88,17 +89,17 @@ export function RoiCalculator({
 
       {/* Ввод бюджета */}
       <div className="mb-6">
-        <label className="mb-1 block text-xs font-medium text-muted-foreground">
+        <label htmlFor="roi-budget" className="mb-1 block text-xs font-medium text-muted-foreground">
           Планируемый бюджет
         </label>
         <div className="relative">
-          <input
+          <input id="roi-budget"
             type="number"
             min={0}
             value={budget || ""}
             onChange={(e) => setBudget(Number(e.target.value))}
             placeholder="100 000"
-            className="w-full rounded-lg border border-border bg-card px-3 py-2 pr-8 text-sm text-foreground focus:outline-none"
+            className="min-h-11 w-full rounded-md border border-input bg-card px-3 py-2 pr-8 text-sm text-foreground focus:outline-none"
           />
           <span className="absolute right-3 top-2 text-sm text-muted-foreground">
             ₽
@@ -109,10 +110,11 @@ export function RoiCalculator({
       {/* Результаты */}
       {forecast ? (
         <div className="space-y-3">
-          {/* Использованные метрики */}
+          {estimatedConversion && <p className="text-sm text-warning">Для расчёта взята условная конверсия 10%. Укажите свою в карточке компании.</p>}
+          {avgCheck <= 0 && <p className="text-sm text-warning">Заполните средний чек в карточке компании для прогноза выручки и ROI.</p>}
           <div className="mb-4 rounded-xl border border-border bg-muted p-3">
             <p className="mb-2 text-xs text-muted-foreground">
-              На основе ваших реальных данных:
+              Параметры расчёта
             </p>
             <div className="grid grid-cols-3 gap-2 text-xs">
               <div>
@@ -130,7 +132,7 @@ export function RoiCalculator({
               <div>
                 <p className="text-muted-foreground">Средний чек</p>
                 <p className="font-semibold text-foreground">
-                  {formatRub(avgCheck)}
+                  {avgCheck > 0 ? formatRub(avgCheck) : "—"}
                 </p>
               </div>
             </div>
@@ -153,7 +155,7 @@ export function RoiCalculator({
             <div className="rounded-xl border border-border p-3">
               <p className="mb-1 text-xs text-muted-foreground">Прогноз выручки</p>
               <p className="text-lg font-bold tabular-nums text-success">
-                {formatRub(forecast.revenue)}
+                {avgCheck > 0 ? formatRub(forecast.revenue) : "—"}
               </p>
             </div>
             <div className="rounded-xl border border-border p-3">
@@ -164,19 +166,19 @@ export function RoiCalculator({
                   forecast.roi >= 0 ? "text-success" : "text-danger"
                 )}
               >
-                {Math.round(forecast.roi)}%
+                {avgCheck > 0 ? Math.round(forecast.roi) + "%" : "—"}
               </p>
             </div>
           </div>
 
           {/* Юнит-экономика: CPA vs средний чек */}
-          {cpa > 0 && (
+          {cpa > 0 && avgCheck > 0 && (
             <div className="rounded-xl border border-warning/20 bg-warning/10 p-3">
               <p className="text-xs text-warning">
-                💡 Стоимость привлечения продажи (CPA):{" "}
+                Стоимость привлечения продажи (CPA):{" "}
                 <span className="font-semibold">{formatRub(cpa)}</span> при
                 среднем чеке {formatRub(avgCheck)} —{" "}
-                {isProfitable ? "юнит-экономика прибыльна" : "юнит-экономика убыточна"}
+                {isProfitable ? "чек выше затрат на привлечение" : "чек не превышает затраты на привлечение"}
               </p>
             </div>
           )}
@@ -185,7 +187,7 @@ export function RoiCalculator({
           {!hasRealMetrics && (
             <div className="rounded-xl border border-border bg-muted p-3">
               <p className="text-xs text-muted-foreground">
-                ⚠️ Нет реальных метрик за последние 30 дней. Прогноз основан на
+                Нет реальных метрик за последние 30 дней. Прогноз основан на
                 данных анкеты.
               </p>
             </div>
@@ -195,7 +197,7 @@ export function RoiCalculator({
         <div className="py-8 text-center text-sm text-muted-foreground">
           {selectedCpl <= 0
             ? "Нет данных для расчёта CPL по этому каналу"
-            : "Введите бюджет чтобы увидеть прогноз"}
+            : "Введите бюджет, чтобы увидеть прогноз"}
         </div>
       )}
     </div>

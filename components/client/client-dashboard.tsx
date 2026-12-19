@@ -27,17 +27,14 @@ export function ClientDashboard({ data }: ClientDashboardProps) {
     : []
 
   return (
-    <div className="min-h-screen bg-background">
+    <main className="min-h-dvh bg-background">
       {/* Header */}
       <div className="border-b border-border bg-card px-6 py-4">
-        <div className="mx-auto flex max-w-4xl items-center justify-between">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="flex size-8 items-center justify-center rounded-lg bg-foreground">
-              <span className="text-xs font-bold text-background">AI</span>
-            </div>
             <div>
-              <p className="text-sm font-semibold text-foreground">{data.project.name}</p>
-              <p className="text-xs text-muted-foreground">Маркетинговый дашборд</p>
+              <h1 className="text-xl font-semibold">{data.project.name}</h1>
+              <p className="text-xs text-muted-foreground">Обзор маркетинга</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -57,7 +54,7 @@ export function ClientDashboard({ data }: ClientDashboardProps) {
             <h2 className="mb-4 text-base font-semibold text-foreground">
               Общая оценка компании
             </h2>
-            <div className="flex items-center gap-6">
+            <div className="flex flex-col items-center gap-6 sm:flex-row">
               <div className="relative size-24 shrink-0">
                 <svg viewBox="0 0 100 100" className="size-full -rotate-90">
                   <circle cx="50" cy="50" r="40" fill="none" stroke="var(--border)" strokeWidth="8" />
@@ -162,9 +159,9 @@ export function ClientDashboard({ data }: ClientDashboardProps) {
 
         {/* Footer */}
         <div className="py-4 text-center">
-          <p className="text-xs text-muted-foreground">Подготовлено с помощью AI Marketing OS</p>
+          <p className="text-xs text-muted-foreground">AI Marketing OS</p>
         </div>
       </div>
-    </div>
+    </main>
   )
 }

@@ -1,6 +1,8 @@
 "use client"
 
 import { useMemo, useState, useTransition } from "react"
+import Link from "next/link"
+import { metricsCsv, downloadFile } from "@/lib/analytics-display"
 import { toast } from "sonner"
 import type { Metric } from "@prisma/client"
 import { BarChart3, Download, RefreshCw, Settings2 } from "lucide-react"
@@ -45,6 +47,8 @@ import {
 import { cn } from "@/lib/utils"
 
 interface AnalyticsViewProps {
+  initialChannel?: string
+  initialTab?: Tab
   projectId: string
   metrics: Metric[]
   channels: string[]
@@ -75,7 +79,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "conversions", label: "Конверсии" },
   { id: "attribution", label: "Атрибуция" },
   { id: "comparison", label: "Сравнение" },
-  { id: "ai", label: "AI Insights" },
+  { id: "ai", label: "Рекомендации" },
   { id: "roi", label: "Калькулятор ROI" },
 ]
 
@@ -93,6 +97,7 @@ function formatDateRu(d: Date): string {
 }
 
 export function AnalyticsView({
+  initialChannel, initialTab,
   projectId,
   metrics,
   channels,
@@ -105,7 +110,7 @@ export function AnalyticsView({
   yandexMetrikaIntegration,
 }: AnalyticsViewProps) {
   const [range, setRange] = useState<Range>("30d")
-  const [tab, setTab] = useState<Tab>("overview")
+  const [tab, setTab] = useState<Tab>(initialChannel ? "channels" : initialTab ?? "overview")
   const [editingMetric, setEditingMetric] = useState<Metric | null>(null)
   const [metrikaIntegration, setMetrikaIntegration] = useState(yandexMetrikaIntegration)
   const [isSyncPending, startSyncTransition] = useTransition()
@@ -195,6 +200,7 @@ export function AnalyticsView({
     const result: Record<string, number> = {}
     if (!current.length || !previous.length) return result
     for (const k of keys) {
+      if (k === "cpl" && (!summary.totalLeads || !prevSummary.totalLeads)) continue
       if ((prevSummary as unknown as Record<string, number>)[k] === 0) continue
       result[k] = computeDelta(
         summary[k as keyof typeof summary] as number,
@@ -228,27 +234,28 @@ export function AnalyticsView({
       : "—"
 
   return (
-    <div className="relative min-w-0 space-y-5 pb-20">
+    <div className="min-w-0 space-y-5">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-heading text-h3 text-foreground">Аналитика</h2>
+          <h1 className="font-heading text-h2 text-foreground">Аналитика</h1>
           <p className="text-sm text-muted-foreground">
             {formatDateRu(from)} — {formatDateRu(to)}
-            <span className="ml-3 text-muted-foreground/60">
-              {previous.length ? `Сравнить: ${formatDateRu(prevFrom)} — ${formatDateRu(prevTo)}` : "Нет данных предыдущего периода"}
+            <span className="block text-xs text-muted-foreground">
+              {previous.length ? `Для сравнения ${formatDateRu(prevFrom)} — ${formatDateRu(prevTo)}` : "Нет данных предыдущего периода"}
             </span>
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="flex overflow-hidden rounded-lg border border-border bg-card">
+        <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
+          <div className="flex w-full sm:w-auto overflow-hidden rounded-lg border border-border bg-card">
             {RANGES.map((r) => (
               <button
                 key={r.value}
+                aria-pressed={range === r.value}
                 onClick={() => setRange(r.value)}
                 className={cn(
-                  "px-3 py-1.5 text-sm transition-colors",
+                  "min-h-11 flex-1 whitespace-nowrap px-3 py-1.5 text-sm transition-colors sm:min-h-9",
                   range === r.value
                     ? "bg-foreground font-medium text-background"
                     : "text-muted-foreground hover:bg-muted"
@@ -259,15 +266,15 @@ export function AnalyticsView({
             ))}
           </div>
 
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" disabled={!current.length}
+            onClick={() => downloadFile("metrics-" + range + ".csv", metricsCsv(current), "text/csv")}>
             <Download className="size-3.5" />
-            Экспорт
+            CSV
           </Button>
-
-          <Button variant="outline" size="sm" className="px-2">
-            <Settings2 className="size-3.5" />
-          </Button>
-
+          <Link href="/settings#channels" aria-label="Настроить каналы" title="Настроить каналы"
+            className="grid size-11 place-items-center rounded-md border bg-card hover:bg-muted sm:size-9">
+            <Settings2 className="size-4" />
+          </Link>
           <MetricFormDialog
             key={editingMetric?.id ?? "new"}
             projectId={projectId}
@@ -301,10 +308,11 @@ export function AnalyticsView({
       )}
 
       {/* Tabs */}
-      <div className="flex gap-5 overflow-x-auto border-b border-border">
+      <div className="hidden flex-wrap gap-x-5 gap-y-1 border-b border-border md:flex">
         {TABS.map((t) => (
           <button
             key={t.id}
+            aria-pressed={tab === t.id}
             onClick={() => setTab(t.id)}
             className={cn(
               "shrink-0 pb-2.5 text-sm transition-colors",
@@ -318,36 +326,46 @@ export function AnalyticsView({
         ))}
       </div>
 
+      <select aria-label="Раздел аналитики" value={tab} onChange={(e) => setTab(e.target.value as Tab)}
+        className="min-h-11 w-full rounded-md border border-input bg-card px-3 md:hidden">
+        {TABS.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
+      </select>
       {/* Tab content */}
       {tab === "overview" && (
         metrics.length === 0 ? (
-          <div className="flex h-[50vh] items-center justify-center">
+          <div className="flex items-center justify-center">
             <EmptyState
               icon={BarChart3}
               title="Нет данных"
-              description="Нажмите «Добавить источник», чтобы внести метрики по каналам и увидеть дашборд."
+              description="Нажмите «Добавить данные» и внесите показатели первого канала."
             />
           </div>
         ) : (
           <div className="space-y-5">
-            <AnalyticsCards summary={summary} deltas={deltas} timeSeries={timeSeries} />
-            {budget && budget > 0 ? (
-              <div className="grid gap-5 lg:grid-cols-2">
-                <AnalyticsAnomalies anomalies={anomalies} coverage={coverage} />
-                <AnalyticsBudgetPacing monthlyBudget={budget} monthSpend={monthSpend} />
-              </div>
+            {!current.length ? (
+              <EmptyState title="За выбранный период данных нет" description="Выберите другой период или добавьте показатели." />
             ) : (
-              <AnalyticsAnomalies anomalies={anomalies} coverage={coverage} />
+              <>
+                <AnalyticsCards summary={summary} deltas={deltas} timeSeries={timeSeries} />
+                {budget && budget > 0 ? (
+                  <div className="grid gap-5 lg:grid-cols-2">
+                    <AnalyticsAnomalies anomalies={anomalies} coverage={coverage} />
+                    <AnalyticsBudgetPacing monthlyBudget={budget} monthSpend={monthSpend} />
+                  </div>
+                ) : (
+                  <AnalyticsAnomalies anomalies={anomalies} coverage={coverage} />
+                )}
+                <div className="grid grid-cols-1 gap-5">
+                  <div className="space-y-5">
+                    <AnalyticsChart data={timeSeries} />
+                    <AnalyticsFunnel steps={funnelSteps} conversionRate={convRate} avgCheck={avgCheckLabel} />
+                  </div>
+                  <AnalyticsTable channels={channelBreakdown} />
+                </div>
+                <AnalyticsDonuts channels={channelBreakdown} />
+                <AnalyticsBottom channels={channelBreakdown} />
+              </>
             )}
-            <div className="grid gap-5">
-              <div className="space-y-5">
-                <AnalyticsChart data={timeSeries} />
-                <AnalyticsFunnel steps={funnelSteps} conversionRate={convRate} avgCheck={avgCheckLabel} />
-              </div>
-              <AnalyticsTable channels={channelBreakdown} />
-            </div>
-            <AnalyticsDonuts channels={channelBreakdown} />
-            <AnalyticsBottom channels={channelBreakdown} />
             <MetricsList metrics={metrics} onEdit={(m) => setEditingMetric(m)} />
           </div>
         )
@@ -368,7 +386,7 @@ export function AnalyticsView({
       )}
 
       {tab === "channels" && (
-        <ChannelsTab channels={channelBreakdown} channelTimeSeries={channelTimeSeries} />
+        <ChannelsTab initialChannel={initialChannel} channels={channelBreakdown} channelTimeSeries={channelTimeSeries} />
       )}
 
       {tab === "campaigns" && (
@@ -395,6 +413,7 @@ export function AnalyticsView({
         <RoiCalculator
           avgCpl={last30Summary.cpl}
           conversionRate={conversionRate ?? 10}
+          estimatedConversion={conversionRate == null}
           avgCheck={avgCheck ?? 0}
           channelMetrics={roiChannelMetrics}
           hasRealMetrics={last30.length > 0}

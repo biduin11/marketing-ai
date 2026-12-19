@@ -25,7 +25,7 @@ export function UsageBar({ usage, projectCount, maxProjects }: UsageBarProps) {
             {projectCount} / {isUnlimitedProjects ? "∞" : maxProjects}
           </span>
         </div>
-        {!isUnlimitedProjects && <Progress value={projectCount} max={maxProjects} />}
+        {!isUnlimitedProjects && <Progress aria-label="Использовано проектов" value={projectCount} max={maxProjects} />}
         <p className="mt-1 text-xs text-muted-foreground">
           {isUnlimitedProjects ? "Без ограничений" : `Доступно проектов: ${maxProjects}`}
         </p>
@@ -39,7 +39,7 @@ export function UsageBar({ usage, projectCount, maxProjects }: UsageBarProps) {
             {usage.generationsUsed} / {usage.isUnlimited ? "∞" : usage.generationsLimit} в этом месяце
           </span>
         </div>
-        {!usage.isUnlimited && <Progress value={usage.generationsUsed} max={usage.generationsLimit} />}
+        {!usage.isUnlimited && <Progress aria-label="Использовано генераций" value={usage.generationsUsed} max={usage.generationsLimit} />}
         <p className="mt-1 text-xs text-muted-foreground">
           {usage.isUnlimited ? "Без ограничений" : "Сбрасывается 1-го числа каждого месяца"}
         </p>

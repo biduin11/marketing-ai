@@ -1,37 +1,17 @@
 import { redirect } from "next/navigation"
 import { auth } from "@/auth"
-import { Zap } from "lucide-react"
+import { Brand } from "@/components/brand"
 
-export default async function AuthLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
-  // Redirect already-authenticated users away from auth pages
+export default async function AuthLayout({ children }: { children: React.ReactNode }) {
   const session = await auth()
   if (session?.user) redirect("/")
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-12">
-      {/* Brand */}
-      <div className="mb-8 flex flex-col items-center gap-3">
-        <div className="flex size-10 items-center justify-center rounded-xl bg-primary">
-          <Zap className="size-5 text-primary-foreground" />
-        </div>
-        <div className="text-center">
-          <p className="text-sm font-semibold text-foreground">
-            AI Marketing OS
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Маркетинговая операционная система
-          </p>
-        </div>
-      </div>
-
-      {/* Card */}
-      <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 shadow-sm">
+    <main className="grid min-h-dvh place-items-center bg-card px-5 py-10 sm:bg-background">
+      <div className="w-full max-w-[420px] sm:rounded-xl sm:border sm:bg-card sm:p-9">
+        <div className="mb-9"><Brand /></div>
         {children}
       </div>
-    </div>
+    </main>
   )
 }

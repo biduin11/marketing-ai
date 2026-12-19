@@ -195,10 +195,10 @@ export function ClientAccessSection({
               />
             </div>
             <div className="space-y-2">
-              <Label>Срок действия</Label>
+              <Label htmlFor="client-expiry">Срок действия</Label>
               <Select value={expiry} onValueChange={(v) => v && setExpiry(v as typeof expiry)}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
+                <SelectTrigger id="client-expiry" className="w-full">
+                  <SelectValue>{EXPIRY_OPTIONS.find(o => o.value === expiry)?.label}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {EXPIRY_OPTIONS.map((o) => (

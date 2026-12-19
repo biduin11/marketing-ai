@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react"
 import { toast } from "sonner"
-import { Loader2, Sparkles, Target, Zap } from "lucide-react"
+import { Loader2, ClipboardCheck, Target, Zap } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { runExpressAudit, type AuditItem } from "@/lib/actions/audit"
 import { AUDIT_QUESTIONS, categoryLabel } from "@/lib/audit-questions"
@@ -79,7 +79,7 @@ function AuditResult({
       <div className="mb-6 rounded-2xl border border-border bg-card p-8 shadow-sm">
         <div className="mb-6 flex items-center justify-between">
           <div>
-            <h2 className="font-heading text-h2 text-foreground">Результат аудита</h2>
+            <h1 className="font-heading text-h2 text-foreground">Результат аудита</h1>
             <p className="text-sm text-muted-foreground">
               {DATE_FORMAT.format(new Date(audit.createdAt))}
             </p>
@@ -118,10 +118,10 @@ function AuditResult({
       </div>
 
       <div className="mb-6 rounded-2xl border border-border bg-card p-6 shadow-sm">
-        <h3 className="mb-4 flex items-center gap-2 text-base font-semibold text-foreground">
+        <h2 className="mb-4 flex items-center gap-2 text-base font-semibold text-foreground">
           <Target className="size-4" />
           Топ-3 точки роста
-        </h3>
+        </h2>
         <div className="space-y-4">
           {audit.growthPoints.map((gp, i) => {
             const tone = TONE_CLASSES[IMPACT_TONE[gp.impact] ?? "muted"]
@@ -146,10 +146,10 @@ function AuditResult({
       </div>
 
       <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-        <h3 className="mb-4 flex items-center gap-2 text-base font-semibold text-foreground">
+        <h2 className="mb-4 flex items-center gap-2 text-base font-semibold text-foreground">
           <Zap className="size-4" />
           Быстрые победы (до 2 недель)
-        </h3>
+        </h2>
         <div className="space-y-3">
           {audit.quickWins.map((qw, i) => (
             <div key={i} className="flex gap-3 rounded-xl border border-border bg-muted/30 p-3">
@@ -193,23 +193,26 @@ export function AuditView({ projectId, initialAudits }: AuditViewProps) {
   function handleAnswer(value: number) {
     const question = AUDIT_QUESTIONS[currentQ]!
     setAnswers((prev) => ({ ...prev, [question.id]: value }))
-    if (currentQ < AUDIT_QUESTIONS.length - 1) {
-      setTimeout(() => setCurrentQ((q) => q + 1), 300)
-    }
   }
 
   async function handleSubmit() {
+    if (loading) return
     setLoading(true)
-    const result = await runExpressAudit(projectId, answers)
-    setLoading(false)
-    if (!result.success) {
-      toast.error(result.error)
-      return
+    try {
+      const result = await runExpressAudit(projectId, answers)
+      if (!result.success) {
+        toast.error(result.error)
+        return
+      }
+      setAudits((prev) => [result.data, ...prev])
+      setActiveAuditId(result.data.id)
+      setMode("result")
+      toast.success("Аудит готов")
+    } catch {
+      toast.error("Не удалось получить результат. Повторите попытку.")
+    } finally {
+      setLoading(false)
     }
-    setAudits((prev) => [result.data, ...prev])
-    setActiveAuditId(result.data.id)
-    setMode("result")
-    toast.success("Аудит готов")
   }
 
   if (mode === "result" && activeAudit) {
@@ -218,7 +221,7 @@ export function AuditView({ projectId, initialAudits }: AuditViewProps) {
         <AuditResult audit={activeAudit} onRestart={startForm} />
         {audits.length > 1 && (
           <div className="mx-auto mt-6 max-w-3xl">
-            <h3 className="mb-3 text-sm font-semibold text-foreground">История аудитов</h3>
+            <h2 className="mb-3 text-sm font-semibold text-foreground">История аудитов</h2>
             <div className="space-y-2">
               {audits.map((a) => (
                 <button
@@ -249,13 +252,13 @@ export function AuditView({ projectId, initialAudits }: AuditViewProps) {
   const question = AUDIT_QUESTIONS[currentQ]!
   const isLast = currentQ === AUDIT_QUESTIONS.length - 1
   const answeredCount = Object.keys(answers).length
-  const progress = Math.round((currentQ / AUDIT_QUESTIONS.length) * 100)
+  const progress = Math.round((answeredCount / AUDIT_QUESTIONS.length) * 100)
 
   return (
     <div className="mx-auto max-w-2xl">
       <div className="mb-8 text-center">
         <h1 className="mb-2 font-heading text-h2 text-foreground">Экспресс-аудит маркетинга</h1>
-        <p className="text-sm text-muted-foreground">10 вопросов · 60 секунд · Скоркарта и точки роста</p>
+        <p className="text-sm text-muted-foreground">{AUDIT_QUESTIONS.length} вопросов о маркетинге компании</p>
       </div>
 
       <div className="mb-8">
@@ -277,13 +280,15 @@ export function AuditView({ projectId, initialAudits }: AuditViewProps) {
         <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
           {question.category}
         </p>
-        <h2 className="mb-6 font-heading text-h3 text-foreground">{question.question}</h2>
+        <h2 aria-live="polite" className="mb-6 font-heading text-h3 text-foreground">{question.question}</h2>
 
         <div className="space-y-3">
           {question.options.map((opt) => (
             <button
               key={opt.value}
               type="button"
+              aria-pressed={answers[question.id] === opt.value}
+              disabled={loading}
               onClick={() => handleAnswer(opt.value)}
               className={cn(
                 "w-full rounded-xl border p-4 text-left text-sm transition-all",
@@ -298,12 +303,12 @@ export function AuditView({ projectId, initialAudits }: AuditViewProps) {
         </div>
       </div>
 
-      <div className="mt-4 flex justify-between">
+      <div className="mt-4 flex flex-wrap justify-between gap-2">
         <Button
           variant="outline"
           size="sm"
           onClick={() => setCurrentQ((q) => Math.max(0, q - 1))}
-          disabled={currentQ === 0}
+          disabled={loading || currentQ === 0}
         >
           ← Назад
         </Button>
@@ -311,7 +316,7 @@ export function AuditView({ projectId, initialAudits }: AuditViewProps) {
         {!isLast ? (
           <Button
             size="sm"
-            onClick={() => setCurrentQ((q) => q + 1)}
+            onClick={() => setCurrentQ(currentQ + 1)}
             disabled={answers[question.id] === undefined}
           >
             Далее →
@@ -325,7 +330,7 @@ export function AuditView({ projectId, initialAudits }: AuditViewProps) {
               </>
             ) : (
               <>
-                <Sparkles className="size-3.5" />
+                <ClipboardCheck className="size-3.5" />
                 Получить результат
               </>
             )}

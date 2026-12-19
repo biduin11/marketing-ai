@@ -4,7 +4,6 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import {
-  Sparkles,
   RefreshCw,
   Loader2,
   CalendarDays,
@@ -90,12 +89,12 @@ export function StrategyView({ projectId, entries, allVersionEntries }: Strategy
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-heading text-h3 text-foreground">Стратегия</h2>
+          <h1 className="font-heading text-h2 text-foreground">Стратегия</h1>
           <p className="text-sm text-muted-foreground">
-            Маркетинговый план по горизонтам
+            Выберите срок маркетингового плана
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {versions.length > 1 && (
             <ArtifactVersionSelect
               versions={versions.map((v) => ({
@@ -125,29 +124,30 @@ export function StrategyView({ projectId, entries, allVersionEntries }: Strategy
               ) : (
                 <RefreshCw className="size-3.5" />
               )}
-              Регенерировать
+              Обновить
             </Button>
           ) : (
             <Button size="sm" onClick={() => generate(false)} disabled={loading}>
               {loading ? (
                 <Loader2 className="size-3.5 animate-spin" />
               ) : (
-                <Sparkles className="size-3.5" />
+                <ListChecks className="size-3.5" />
               )}
-              Сгенерировать
+              Составить план
             </Button>
           )}
         </div>
       </div>
 
       {/* Horizon switcher */}
-      <div className="inline-flex rounded-lg border border-border bg-card p-1">
+      <div className="grid grid-cols-2 rounded-lg border bg-card p-1 sm:inline-flex">
         {horizons.map((h) => (
           <button
             key={h.value}
+            aria-pressed={horizon === h.value}
             onClick={() => setHorizon(h.value)}
             className={cn(
-              "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+              "min-h-11 rounded-md px-3 py-1.5 sm:min-h-9 text-sm font-medium transition-colors",
               horizon === h.value
                 ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:text-foreground"
@@ -160,11 +160,11 @@ export function StrategyView({ projectId, entries, allVersionEntries }: Strategy
 
       {/* Content */}
       {!entry ? (
-        <div className="flex h-[40vh] items-center justify-center">
+        <div className="flex items-center justify-center">
           <EmptyState
             icon={CalendarDays}
             title={`План на ${horizons.find((h) => h.value === horizon)?.label} не создан`}
-            description="Нажмите «Сгенерировать», чтобы AI построил стратегию с KPI, неделями и задачами."
+            description="В плане будут цели, показатели и задачи по неделям."
           />
         </div>
       ) : (
@@ -203,7 +203,7 @@ export function StrategyView({ projectId, entries, allVersionEntries }: Strategy
               <span className="flex size-8 items-center justify-center rounded-lg bg-muted">
                 <FileText className="size-4 text-muted-foreground" />
               </span>
-              <h3 className="text-sm font-semibold text-foreground">Резюме стратегии</h3>
+              <h2 className="text-sm font-semibold text-foreground">Резюме стратегии</h2>
             </div>
             <p className="text-sm leading-relaxed text-muted-foreground">
               {entry.data.summary}
@@ -212,7 +212,7 @@ export function StrategyView({ projectId, entries, allVersionEntries }: Strategy
 
           {/* KPI */}
           <div>
-            <h3 className="mb-3 text-sm font-medium text-foreground">KPI</h3>
+            <h2 className="mb-3 text-sm font-medium text-foreground">KPI</h2>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {entry.data.kpi.map((k, i) => (
                 <KpiCard key={i} name={k.name} target={k.target} />
@@ -227,13 +227,12 @@ export function StrategyView({ projectId, entries, allVersionEntries }: Strategy
                 <span className="flex size-8 items-center justify-center rounded-lg bg-muted">
                   <Milestone className="size-4 text-muted-foreground" />
                 </span>
-                <h3 className="text-sm font-semibold text-foreground">
-                  Недели / этапы
-                </h3>
+                <h2 className="text-sm font-semibold text-foreground">
+                  Этапы работы
+                </h2>
               </div>
               {/* Timeline с вертикальной линией и нумерованными узлами (#7) */}
-              <ol className="relative space-y-0 pl-6">
-                <div className="absolute left-2 top-1 h-[calc(100%-0.5rem)] w-px bg-border" />
+              <ol className="relative pl-6 before:absolute before:left-2 before:inset-y-1 before:w-px before:bg-border">
                 {entry.data.weeks.map((w) => (
                   <li key={w.n} className="relative pb-5 last:pb-0">
                     <span className="absolute -left-6 flex size-4 items-center justify-center rounded-full border-2 border-card bg-foreground text-[9px] font-bold text-background">
@@ -255,11 +254,11 @@ export function StrategyView({ projectId, entries, allVersionEntries }: Strategy
                 <span className="flex size-8 items-center justify-center rounded-lg bg-muted">
                   <ListChecks className="size-4 text-muted-foreground" />
                 </span>
-                <h3 className="text-sm font-semibold text-foreground">
+                <h2 className="text-sm font-semibold text-foreground">
                   Задачи
-                </h3>
+                </h2>
               </div>
-              <TaskList artifactId={entry.artifactId} tasks={tasks} />
+              <TaskList key={entry.artifactId} artifactId={entry.artifactId} tasks={tasks} />
             </div>
           </div>
         </div>

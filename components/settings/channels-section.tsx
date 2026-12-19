@@ -17,12 +17,12 @@ interface ChannelsSectionProps {
 export function ChannelsSection({ projectId, initialChannels }: ChannelsSectionProps) {
   const [channels, setChannels] = useState<ChannelItem[]>(initialChannels)
   const [newName, setNewName] = useState("")
-  const [, startTransition] = useTransition()
+  const [pending, startTransition] = useTransition()
 
   function handleAdd(e: React.FormEvent) {
     e.preventDefault()
     const name = newName.trim()
-    if (!name) return
+    if (pending || !name) return
     startTransition(async () => {
       const result = await addChannel({ projectId, name })
       if (!result.success) {
@@ -47,11 +47,10 @@ export function ChannelsSection({ projectId, initialChannels }: ChannelsSectionP
   }
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+    <div id="channels" className="scroll-mt-6 rounded-2xl border border-border bg-card p-6 shadow-sm">
       <h3 className="mb-1 text-sm font-semibold text-foreground">Каналы продвижения</h3>
       <p className="mb-4 text-sm text-muted-foreground">
-        Список каналов используется при вводе метрик. Серые — базовые (всегда доступны), тёмные —
-        добавлены вами.
+        Каналы доступны при вводе метрик. Удалять можно только добавленные вами.
       </p>
 
       <div className="mb-4 flex flex-wrap gap-2">
@@ -70,7 +69,8 @@ export function ChannelsSection({ projectId, initialChannels }: ChannelsSectionP
               <button
                 type="button"
                 onClick={() => handleDelete(ch)}
-                className="ml-0.5 rounded-full p-0.5 transition-colors hover:bg-black/10"
+                disabled={pending}
+                className="grid size-9 place-items-center rounded transition-colors hover:bg-black/10"
                 aria-label={`Удалить ${ch.name}`}
               >
                 <X className="size-3" />
@@ -83,11 +83,13 @@ export function ChannelsSection({ projectId, initialChannels }: ChannelsSectionP
       <form onSubmit={handleAdd} className="flex gap-2">
         <Input
           placeholder="Новый канал..."
+          aria-label="Название канала"
+          disabled={pending}
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           className="max-w-xs"
         />
-        <Button type="submit" size="sm" disabled={!newName.trim()}>
+        <Button type="submit" size="sm" disabled={pending || !newName.trim()}>
           <Plus className="size-3.5" />
           Добавить
         </Button>

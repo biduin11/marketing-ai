@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Plus, Loader2 } from "lucide-react"
 import type { Metric } from "@prisma/client"
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -127,23 +128,23 @@ export function MetricFormDialog({
     }
   }
 
-  if (!isOpen) {
-    return (
-      <Button size="sm" onClick={() => setOpen(true)}>
+  return (
+    <Dialog open={isOpen} onOpenChange={value => {
+      if (!loading) {
+        if (value) setOpen(true)
+        else handleClose()
+      }
+    }}>
+      <DialogTrigger render={<Button size="sm" />}>
         <Plus className="size-3.5" />
         Добавить данные
-      </Button>
-    )
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-xl">
-        <h2 className="mb-4 text-base font-semibold text-foreground">
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-lg">
+        <DialogTitle className="pr-10">
           {isEditing ? "Редактировать метрику" : "Добавить метрики"}
-        </h2>
+        </DialogTitle>
         <form onSubmit={handleSubmit} className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <Label htmlFor="mfd-channel" className="mb-1 block text-xs">Канал</Label>
               <Input
@@ -181,7 +182,7 @@ export function MetricFormDialog({
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div>
               <Label htmlFor="mfd-leads" className="mb-1 block text-xs">Лиды</Label>
               <Input id="mfd-leads" type="number" min="0" placeholder="0" value={form.leads} onChange={(e) => set("leads", e.target.value)} />
@@ -220,13 +221,13 @@ export function MetricFormDialog({
             <Button type="button" variant="outline" size="sm" onClick={handleClose} disabled={loading}>
               Отмена
             </Button>
-            <Button type="submit" size="sm" disabled={loading || !form.channel}>
+            <Button type="submit" size="sm" disabled={loading || !form.channel.trim()}>
               {loading && <Loader2 className="size-3.5 animate-spin" />}
               {isEditing ? "Сохранить изменения" : "Сохранить"}
             </Button>
           </div>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

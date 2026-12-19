@@ -25,7 +25,7 @@ function formatDate(dateStr: string): string {
 export function ConversionsTab({ summary, channels, timeSeries }: ConversionsTabProps) {
   if (!channels.length) {
     return (
-      <div className="flex h-[40vh] items-center justify-center">
+      <div className="flex items-center justify-center">
         <EmptyState icon={TrendingUp} title="Нет данных по конверсиям" description="Добавьте метрики по каналам, чтобы анализировать конверсии." />
       </div>
     )
@@ -73,12 +73,11 @@ export function ConversionsTab({ summary, channels, timeSeries }: ConversionsTab
       <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
         <p className="mb-5 text-sm font-medium text-foreground">Воронка конверсий</p>
         <div className="space-y-2">
-          {steps.map((step, i) => {
+          {steps.map((step) => {
             const width = step.value != null && maxFunnel > 0 ? Math.min(100, (step.value / maxFunnel) * 100) : 0
             const convRate = step.value != null && step.from != null && step.from > 0
               ? `${((step.value / step.from) * 100).toFixed(2)}%`
               : null
-            const colors = ["#8b5cf6", "#3b82f6", "#10b981", "#f59e0b", "#f97316"]
             return (
               <div key={step.label}>
                 <div className="mb-1 flex items-center justify-between">
@@ -90,15 +89,8 @@ export function ConversionsTab({ summary, channels, timeSeries }: ConversionsTab
                     <span className="text-xs font-semibold text-foreground">{fmt(step.value)}</span>
                   </div>
                 </div>
-                <div className="h-7 w-full overflow-hidden rounded-lg bg-muted">
-                  <div
-                    className="flex h-full items-center rounded-lg px-2 transition-all"
-                    style={{ width: `${width}%`, backgroundColor: colors[i] }}
-                  >
-                    {width > 15 && (
-                      <span className="text-[10px] font-medium text-white">{fmt(step.value)}</span>
-                    )}
-                  </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                  <div className="h-full rounded-full bg-primary" style={{ width: width + "%" }} />
                 </div>
               </div>
             )

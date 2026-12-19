@@ -78,8 +78,8 @@ export function AnalyticsTable({ channels }: AnalyticsTableProps) {
           Эффективность по каналам
         </h3>
       </div>
-      <div className="max-w-full overflow-x-auto">
-        <table className="w-full text-sm">
+      <div role="region" aria-label="Эффективность по каналам" tabIndex={0} className="max-w-full overflow-x-auto">
+        <table className="w-full whitespace-nowrap text-sm">
           <thead>
             <tr className="border-b border-border bg-muted">
               {["Канал", "Расходы", "Клики", "CTR", "Лиды", "CPL", "Продажи", "ROMI"].map(

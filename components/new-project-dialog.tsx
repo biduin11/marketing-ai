@@ -18,7 +18,6 @@ import { Textarea } from "@/components/ui/textarea"
 import { createProject } from "@/lib/actions/projects"
 import { setActiveProject } from "@/lib/actions/active-project"
 import { createProjectSchema } from "@/lib/validations/project"
-import { useProjectStore } from "@/lib/store/project-store"
 
 interface NewProjectDialogProps {
   open?: boolean
@@ -39,7 +38,6 @@ export function NewProjectDialog({
   trigger,
 }: NewProjectDialogProps) {
   const router = useRouter()
-  const setActiveProjectId = useProjectStore((s) => s.setActiveProjectId)
 
   const [internalOpen, setInternalOpen] = useState(false)
   const isControlled = controlledOpen !== undefined
@@ -68,9 +66,10 @@ export function NewProjectDialog({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (loading) return
     setErrors({})
 
-    const parsed = createProjectSchema.safeParse(form)
+    const parsed = createProjectSchema.safeParse({ ...form, name: form.name.trim(), website: form.website.trim() })
     if (!parsed.success) {
       setErrors(
         parsed.error.flatten().fieldErrors as FormErrors
@@ -86,7 +85,6 @@ export function NewProjectDialog({
         return
       }
       toast.success(`Проект «${result.data.name}» создан`)
-      setActiveProjectId(result.data.id)
       await setActiveProject(result.data.id)
       handleOpenChange(false)
       router.refresh()
@@ -103,34 +101,34 @@ export function NewProjectDialog({
         <span onClick={() => handleOpenChange(true)}>{trigger}</span>
       ) : (
         <Button
-          size="sm"
-          className="gap-1.5"
+          size="sm" variant="outline" aria-label="Новый проект"
+          className="shrink-0 gap-1.5 max-sm:w-11 max-sm:px-0"
           onClick={() => handleOpenChange(true)}
         >
           <Plus className="size-3.5" />
-          Новый проект
+          <span className="hidden sm:inline">Новый проект</span>
         </Button>
       )}
 
-      <Dialog open={open} onOpenChange={handleOpenChange}>
+      <Dialog open={open} onOpenChange={(value) => { if (!loading) handleOpenChange(value) }}>
         <DialogContent className="sm:max-w-md">
           <form onSubmit={handleSubmit}>
             <DialogHeader className="mb-4">
-              <DialogTitle>Самостоятельное заполнение</DialogTitle>
+              <DialogTitle>Новый проект</DialogTitle>
             </DialogHeader>
 
-            <Button type="button" className="mb-4 w-full" onClick={() => {
+            <Button type="button" disabled={loading} variant="secondary" className="mb-4 w-full" onClick={() => {
               handleOpenChange(false)
               router.push("/business-research")
             }}>Заполнить с ИИ</Button>
             <div className="space-y-4">
               {/* Name */}
               <div className="space-y-1.5">
-                <Label htmlFor="name">
+                <Label htmlFor="project-name">
                   Название <span className="text-danger">*</span>
                 </Label>
                 <Input
-                  id="name"
+                  id="project-name" required maxLength={100}
                   placeholder="Например: Кофейня «Аромат»"
                   value={form.name}
                   onChange={(e) =>
@@ -140,15 +138,15 @@ export function NewProjectDialog({
                   disabled={loading}
                 />
                 {errors.name?.[0] && (
-                  <p className="text-xs text-danger">{errors.name[0]}</p>
+                  <p role="alert" className="text-xs text-danger">{errors.name[0]}</p>
                 )}
               </div>
 
               {/* Niche */}
               <div className="space-y-1.5">
-                <Label htmlFor="niche">Ниша / отрасль</Label>
+                <Label htmlFor="project-niche">Ниша / отрасль</Label>
                 <Input
-                  id="niche"
+                  id="project-niche" maxLength={200}
                   placeholder="Например: Фуд, B2C, услуги"
                   value={form.niche}
                   onChange={(e) =>
@@ -160,9 +158,9 @@ export function NewProjectDialog({
 
               {/* Website */}
               <div className="space-y-1.5">
-                <Label htmlFor="website">Сайт</Label>
+                <Label htmlFor="project-website">Сайт</Label>
                 <Input
-                  id="website"
+                  id="project-website"
                   type="url"
                   placeholder="https://example.com"
                   value={form.website}
@@ -173,15 +171,15 @@ export function NewProjectDialog({
                   disabled={loading}
                 />
                 {errors.website?.[0] && (
-                  <p className="text-xs text-danger">{errors.website[0]}</p>
+                  <p role="alert" className="text-xs text-danger">{errors.website[0]}</p>
                 )}
               </div>
 
               {/* Goals */}
               <div className="space-y-1.5">
-                <Label htmlFor="goals">Цели / задачи</Label>
+                <Label htmlFor="project-goals">Цели / задачи</Label>
                 <Textarea
-                  id="goals"
+                  id="project-goals" maxLength={1000}
                   placeholder="Что хотите достичь с помощью маркетинга?"
                   rows={3}
                   value={form.goals}

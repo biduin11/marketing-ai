@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/empty-state"
 import { cn } from "@/lib/utils"
 
 interface ChannelsTabProps {
+  initialChannel?: string
   channels: ChannelMetrics[]
   channelTimeSeries: Record<string, TimeSeriesPoint[]>
 }
@@ -45,12 +46,12 @@ function formatDate(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString("ru-RU", { day: "numeric", month: "short" })
 }
 
-export function ChannelsTab({ channels, channelTimeSeries }: ChannelsTabProps) {
-  const [selected, setSelected] = useState<string | null>(null)
+export function ChannelsTab({ initialChannel, channels, channelTimeSeries }: ChannelsTabProps) {
+  const [selected, setSelected] = useState<string | null>(initialChannel ?? null)
 
   if (!channels.length) {
     return (
-      <div className="flex h-[40vh] items-center justify-center">
+      <div className="flex items-center justify-center">
         <EmptyState icon={BarChart3} title="Нет данных по каналам" description="Добавьте метрики, чтобы видеть аналитику каналов." />
       </div>
     )
@@ -71,6 +72,7 @@ export function ChannelsTab({ channels, channelTimeSeries }: ChannelsTabProps) {
           return (
             <button
               key={c.channel}
+              aria-pressed={isSelected}
               onClick={() => setSelected(isSelected ? null : c.channel)}
               className={cn(
                 "rounded-2xl border p-4 text-left shadow-sm transition-all",
@@ -92,7 +94,7 @@ export function ChannelsTab({ channels, channelTimeSeries }: ChannelsTabProps) {
                 </div>
                 <div>
                   <p className="text-[10px] text-muted-foreground">ROMI</p>
-                  <p className="text-sm font-medium" style={{ color: (c.finance.romi ?? -Infinity) > 200 ? "#16a34a" : (c.finance.romi ?? -Infinity) > 0 ? "#d97706" : "#dc2626" }}>
+                  <p className="text-sm font-medium" style={{ color: (c.finance.romi ?? -Infinity) > 200 ? "var(--success)" : (c.finance.romi ?? -Infinity) > 0 ? "var(--warning)" : "var(--danger)" }}>
                     {c.finance.romi == null ? "—" : `${fmt(c.finance.romi)}%`}
                   </p>
                 </div>

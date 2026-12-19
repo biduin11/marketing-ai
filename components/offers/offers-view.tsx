@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Sparkles, RefreshCw, Loader2, Tag, BookOpen, Megaphone, Gift } from "lucide-react"
+import { FilePenLine, RefreshCw, Loader2, Tag, BookOpen, Megaphone, Gift } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/empty-state"
 import { StatCard, StatRow } from "@/components/shared/stat-card"
@@ -44,7 +44,7 @@ export function OffersView({ projectId, offer, version }: OffersViewProps) {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-heading text-h3 text-foreground">Офферы</h2>
+          <h1 className="font-heading text-h2 text-foreground">Офферы</h1>
           <p className="text-sm text-muted-foreground">
             УТП, акции, спецпредложения и лид-магниты
             {version && <span className="ml-2 text-xs">· версия {version}</span>}
@@ -62,26 +62,26 @@ export function OffersView({ projectId, offer, version }: OffersViewProps) {
             ) : (
               <RefreshCw className="size-3.5" />
             )}
-            Регенерировать
+            Обновить
           </Button>
         ) : (
           <Button size="sm" onClick={() => generate(false)} disabled={loading}>
             {loading ? (
               <Loader2 className="size-3.5 animate-spin" />
             ) : (
-              <Sparkles className="size-3.5" />
+              <FilePenLine className="size-3.5" />
             )}
-            Сгенерировать
+            Подготовить офферы
           </Button>
         )}
       </div>
 
       {!offer ? (
-        <div className="flex h-[50vh] items-center justify-center">
+        <div className="flex items-center justify-center">
           <EmptyState
             icon={Tag}
             title="Офферы не созданы"
-            description="Нажмите «Сгенерировать», чтобы AI разработал УТП, акции, спецпредложения и лид-магниты."
+            description="Опишите продукт и аудиторию в карточке компании. Эти данные помогут подобрать аргументы для покупателей."
           />
         </div>
       ) : (
@@ -120,7 +120,7 @@ export function OffersView({ projectId, offer, version }: OffersViewProps) {
           <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
             <div className="flex items-start gap-4">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-foreground text-background">
-                <Sparkles className="size-5" />
+                <FilePenLine className="size-5" />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">

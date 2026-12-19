@@ -26,7 +26,7 @@ function PerfTier({ romi }: { romi: number | null }) {
 export function CampaignsTab({ channels, summary }: CampaignsTabProps) {
   if (!channels.length) {
     return (
-      <div className="flex h-[40vh] items-center justify-center">
+      <div className="flex items-center justify-center">
         <EmptyState icon={BarChart3} title="Нет данных по кампаниям" description="Добавьте метрики по каналам, чтобы видеть эффективность кампаний." />
       </div>
     )
@@ -128,7 +128,7 @@ export function CampaignsTab({ channels, summary }: CampaignsTabProps) {
                     <span className="w-10 text-right text-xs font-medium text-foreground">{pct.toFixed(1)}%</span>
                   </div>
                 </div>
-                <Progress value={pct} barClassName="bg-foreground" />
+                <Progress aria-label={"Доля бюджета, " + c.channel} value={pct} barClassName="bg-foreground" />
               </div>
             )
           })}

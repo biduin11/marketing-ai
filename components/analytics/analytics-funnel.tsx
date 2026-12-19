@@ -26,7 +26,7 @@ export function AnalyticsFunnel({
       </h3>
 
       {/* Steps */}
-      <div className="overflow-x-auto">
+      <div role="region" aria-label="Этапы воронки" tabIndex={0} className="overflow-x-auto">
         <div className="flex min-w-max items-stretch gap-0">
           {steps.map((step, i) => {
             const isLast = i === steps.length - 1

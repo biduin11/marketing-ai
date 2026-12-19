@@ -30,9 +30,9 @@ function fmtValue(v: number, metric: AnomalyItem["metric"]): string {
 export function AnalyticsAnomalies({ anomalies, coverage }: { anomalies: AnomalyItem[]; coverage: number }) {
   return (
     <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-1">
         <p className="text-sm font-semibold text-foreground">Отклонения</p>
-        <span className="text-xs text-muted-foreground">3 дня vs предыдущие 7</span>
+        <span className="text-xs text-muted-foreground">Последние 3 дня в сравнении с предыдущими 7</span>
       </div>
 
       {coverage === 0 ? (
@@ -42,7 +42,7 @@ export function AnalyticsAnomalies({ anomalies, coverage }: { anomalies: Anomaly
         </div>
       ) : anomalies.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 py-6 text-center">
-          <CheckCircle2 className="size-7 text-emerald-400" />
+          <CheckCircle2 className="size-7 text-success" />
           <p className="text-sm font-medium text-foreground">Значимых отклонений нет</p>
           <p className="text-xs text-muted-foreground">
             Проверено каналов с достаточными данными: {coverage}
@@ -57,14 +57,14 @@ export function AnalyticsAnomalies({ anomalies, coverage }: { anomalies: Anomaly
               <div
                 key={i}
                 className={cn(
-                  "flex items-center gap-3 rounded-xl border px-3 py-2.5",
+                  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border px-3 py-2.5 sm:flex sm:flex-wrap",
                   cfg.row
                 )}
               >
-                <span className="shrink-0 rounded-md bg-card/80 px-2 py-0.5 text-xs font-medium text-foreground">
+                <span className="min-w-0 text-sm font-medium text-foreground [overflow-wrap:anywhere]">
                   {a.channel}
                 </span>
-                <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+                <span className="min-w-0 flex-1 text-xs text-muted-foreground">
                   {a.metric}
                 </span>
                 <div className={cn("flex shrink-0 items-center gap-1 text-xs font-semibold", cfg.badge)}>
@@ -74,7 +74,7 @@ export function AnalyticsAnomalies({ anomalies, coverage }: { anomalies: Anomaly
                 </div>
                 <span className="shrink-0 text-xs text-muted-foreground">
                   {fmtValue(a.current, a.metric)}{" "}
-                  <span className="opacity-40">← {fmtValue(a.previous, a.metric)}</span>
+                  <span>(было {fmtValue(a.previous, a.metric)})</span>
                 </span>
               </div>
             )

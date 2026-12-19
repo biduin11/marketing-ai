@@ -31,7 +31,7 @@ export function DeleteProjectSection({
   const router = useRouter()
   const { setActiveProjectId } = useProjectStore()
   const [open, setOpen] = useState(false)
-  const [, startTransition] = useTransition()
+  const [pending, startTransition] = useTransition()
 
   function handleDelete() {
     startTransition(async () => {
@@ -54,9 +54,9 @@ export function DeleteProjectSection({
 
   return (
     <div className="rounded-2xl border border-danger/20 bg-card p-6">
-      <h3 className="mb-1 text-sm font-semibold text-danger">Опасная зона</h3>
+      <h3 className="mb-1 text-sm font-semibold text-danger">Удаление проекта</h3>
       <p className="mb-4 text-sm text-muted-foreground">
-        Удаление проекта необратимо. Все AI-анализы, стратегии и данные будут уничтожены.
+        Удаление проекта необратимо. Вы потеряете доступ ко всем данным и отчётам проекта.
       </p>
 
       <div
@@ -85,20 +85,20 @@ export function DeleteProjectSection({
         </p>
       )}
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={(value) => { if (!pending) setOpen(value) }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Удалить проект?</DialogTitle>
+            <DialogTitle>Удалить проект «{projectName}»?</DialogTitle>
             <DialogDescription className="pt-1">
               Это действие нельзя отменить. Все данные проекта, AI-анализы и стратегии
               будут удалены безвозвратно.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-2">
-            <Button variant="outline" onClick={() => setOpen(false)}>
+            <Button variant="outline" disabled={pending} onClick={() => setOpen(false)}>
               Отмена
             </Button>
-            <Button variant="destructive" onClick={handleDelete}>
+            <Button variant="destructive" disabled={pending} onClick={handleDelete}>
               Удалить
             </Button>
           </DialogFooter>

@@ -10,11 +10,6 @@ import {
   Hash,
   Video,
   Plus,
-  BarChart2,
-  Eye,
-  Clock,
-  CheckCircle2,
-  Upload,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
@@ -47,26 +42,8 @@ function computeMetrics(plan: ContentPlan) {
   const cal = plan.calendar
   const total = cal.length
 
-  // Estimated reach per type
-  const reach = cal.reduce((sum, item) => {
-    switch (item.type) {
-      case "reels":
-        return sum + 8000
-      case "post":
-        return sum + 3000
-      case "stories":
-        return sum + 1500
-      case "email":
-        return sum + 1000
-      default:
-        return sum + 2000
-    }
-  }, 0)
-
-  // ER — based on educational share (higher = better)
-  const eduCount = cal.filter((i) => i.category === "educational").length
-  const er = total > 0 ? ((eduCount / total) * 4 + 4).toFixed(1) : "—"
-
+  const days = new Set(cal.map(item => item.day)).size
+  const drafts = cal.filter(item => !item.status || item.status === "draft").length
   // Status counts
   const review = cal.filter(
     (i) => (i as { status?: string }).status === "review"
@@ -78,7 +55,7 @@ function computeMetrics(plan: ContentPlan) {
     (i) => (i as { status?: string }).status === "published"
   ).length
 
-  return { total, reach, er, review, ready, published }
+  return { total, days, drafts, review, ready, published }
 }
 
 export function ContentView({ projectId, plan, version, platforms }: ContentViewProps) {
@@ -110,17 +87,17 @@ export function ContentView({ projectId, plan, version, platforms }: ContentView
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-heading text-h3 text-foreground">
+          <h1 className="font-heading text-h2 text-foreground">
             Контент-план
-          </h2>
+          </h1>
           <p className="text-sm text-muted-foreground">
-            Публикационный календарь, идеи и сценарии
+            Календарь и идеи
             {version && (
               <span className="ml-2 text-xs">· версия {version}</span>
             )}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {plan && (
             <Button
               variant="outline"
@@ -133,7 +110,7 @@ export function ContentView({ projectId, plan, version, platforms }: ContentView
               ) : (
                 <RefreshCw className="size-3.5" />
               )}
-              Регенерировать
+              Обновить
             </Button>
           )}
           {!plan && (
@@ -150,65 +127,42 @@ export function ContentView({ projectId, plan, version, platforms }: ContentView
       </div>
 
       {!plan ? (
-        <div className="flex h-[50vh] items-center justify-center">
+        <div className="flex items-center justify-center">
           <EmptyState
             icon={LayoutList}
             title="Контент-план не создан"
-            description="Нажмите «Создать контент-план» — AI составит публикационный календарь по платформам, идеи Reels, сценарии и email-цепочку."
+            description="В плане будут даты публикаций по площадкам, идеи для роликов и серии писем."
           />
         </div>
       ) : (
         <div className="space-y-5">
-          {/* Metrics row */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <MetricCard
-              label="Всего публикаций"
-              value={metrics!.total}
-              sub="на месяц"
-              icon={LayoutList}
-            />
-            <MetricCard
-              label="Прогн. охват"
-              value={`${(metrics!.reach / 1000).toFixed(0)} тыс.`}
-              sub="чел."
-              icon={Eye}
-            />
-            <MetricCard
-              label="Вовлечённость"
-              value={`${metrics!.er}%`}
-              sub="средний ER"
-              icon={BarChart2}
-            />
-            <MetricCard
-              label="На согласовании"
-              value={metrics!.review}
-              sub="материалов"
-              icon={Clock}
-            />
-            <MetricCard
-              label="Подготовлено"
-              value={metrics!.ready}
-              sub="материалов"
-              icon={CheckCircle2}
-            />
-            <MetricCard
-              label="Опубликовано"
-              value={metrics!.published}
-              sub="материалов"
-              icon={Upload}
-            />
-          </div>
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-3 xl:grid-cols-6">
+            {[
+              { label: "Публикации", value: metrics!.total },
+              { label: "Дни публикаций", value: metrics!.days },
+              { label: "Черновики", value: metrics!.drafts },
+              { label: "На согласовании", value: metrics!.review },
+              { label: "Готово", value: metrics!.ready },
+              { label: "Опубликовано", value: metrics!.published },
+            ].map(({ label, value }) => (
+              <div key={label} className="bg-card px-3 py-2 sm:p-4">
+                <dt className="text-xs text-muted-foreground">{label}</dt>
+                <dd className="mt-1 text-lg font-semibold tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
 
           {/* Tabs */}
-          <div className="flex gap-5 border-b border-border">
+          <div className="grid grid-cols-2 gap-1 border-b sm:flex sm:gap-5">
             {tabs.map((t) => (
               <button
                 key={t.id}
+                aria-pressed={activeTab === t.id}
                 onClick={() => setActiveTab(t.id)}
                 className={
                   activeTab === t.id
-                    ? "border-b-2 border-foreground pb-2 text-sm font-medium text-foreground"
-                    : "pb-2 text-sm text-muted-foreground hover:text-foreground"
+                    ? "border-b-2 border-foreground min-h-11 py-2 text-sm font-medium text-foreground"
+                    : "min-h-11 py-2 text-sm text-muted-foreground hover:text-foreground"
                 }
               >
                 {t.label}
@@ -239,7 +193,7 @@ export function ContentView({ projectId, plan, version, platforms }: ContentView
                       {item.title}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      <span className="font-medium text-foreground">Hook:</span>{" "}
+                      <span className="font-medium text-foreground">Начало</span>{" "}
                       {item.hook}
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
@@ -303,9 +257,9 @@ export function ContentView({ projectId, plan, version, platforms }: ContentView
           {/* Reels scripts — accessible via Идеи → scroll, but keep as legacy sub-section */}
           {activeTab === "ideas" && plan.reelsScripts.length > 0 && (
             <div className="space-y-4">
-              <h3 className="text-sm font-medium text-foreground">
+              <h2 className="text-sm font-medium text-foreground">
                 Готовые сценарии Reels
-              </h3>
+              </h2>
               {plan.reelsScripts.map((script, i) => (
                 <div
                   key={i}
@@ -315,9 +269,9 @@ export function ContentView({ projectId, plan, version, platforms }: ContentView
                     <span className="flex size-6 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground">
                       {i + 1}
                     </span>
-                    <h3 className="text-sm font-semibold text-foreground">
+                    <h2 className="text-sm font-semibold text-foreground">
                       {script.title}
-                    </h3>
+                    </h2>
                   </div>
                   <div className="space-y-3">
                     <ScriptBlock
@@ -366,9 +320,9 @@ export function ContentView({ projectId, plan, version, platforms }: ContentView
           {/* Email sequence — shown in Calendar tab as side section */}
           {activeTab === "calendar" && plan.emailSequence.length > 0 && (
             <div>
-              <h3 className="mb-3 text-sm font-medium text-foreground">
+              <h2 className="mb-3 text-sm font-medium text-foreground">
                 Email-цепочка
-              </h3>
+              </h2>
               <div className="relative space-y-0 pl-6">
                 <div className="absolute left-2 top-0 h-full w-px bg-border" />
                 {plan.emailSequence.map((email, i) => (
@@ -474,7 +428,7 @@ function RubricsTab({ plan }: { plan: ContentPlan }) {
               </div>
             </div>
             {/* Progress bar */}
-            <Progress value={pct} barClassName={color} />
+            <Progress aria-label={label} value={pct} barClassName={color} />
           </div>
         )
       })}
@@ -484,29 +438,6 @@ function RubricsTab({ plan }: { plan: ContentPlan }) {
 
 
 // --- Shared sub-components ---
-
-function MetricCard({
-  label,
-  value,
-  sub,
-  icon: Icon,
-}: {
-  label: string
-  value: string | number
-  sub: string
-  icon: React.ComponentType<{ className?: string }>
-}) {
-  return (
-    <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
-      <div className="mb-2 flex items-center justify-between">
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <Icon className="size-4 text-muted-foreground/50" />
-      </div>
-      <p className="font-heading text-h2 text-foreground">{value}</p>
-      <p className="text-xs text-muted-foreground">{sub}</p>
-    </div>
-  )
-}
 
 function IdeaSection({
   title,
@@ -532,10 +463,10 @@ function IdeaSection({
         <span className={`rounded-lg p-1.5 ${colorMap[color]}`}>
           <Icon className="size-4" />
         </span>
-        <h3 className="text-sm font-medium text-foreground">
+        <h2 className="text-sm font-medium text-foreground">
           {title}{" "}
           <span className="text-muted-foreground">({count})</span>
-        </h3>
+        </h2>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{children}</div>
     </div>

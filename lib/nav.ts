@@ -1,5 +1,8 @@
 import {
   BarChart3,
+  Bell,
+  Compass,
+  Files,
   Building2,
   CalendarDays,
   ChartLine,
@@ -31,37 +34,40 @@ export const navGroups: NavGroup[] = [
   {
     label: "",
     items: [
-      { label: "Command Center", href: "/", icon: Home },
+      { label: "Обзор", href: "/", icon: Home },
+      { label: "Уведомления", href: "/inbox", icon: Bell },
     ],
   },
   {
-    label: "INTELLIGENCE",
+    label: "Исследования",
     items: [
       { label: "Аудит", href: "/audit", icon: ClipboardCheck },
-      { label: "Бренд", href: "/company", icon: Building2 },
+      { label: "Компания", href: "/company", icon: Building2 },
       { label: "Конкуренты", href: "/competitors", icon: Crosshair },
-      { label: "Клиент", href: "/audience", icon: Users },
+      { label: "Аудитория", href: "/audience", icon: Users },
       { label: "Офферы", href: "/offers", icon: Tag },
     ],
   },
   {
-    label: "STRATEGY",
+    label: "Планирование",
     items: [
+      { label: "AI Директор", href: "/director", icon: Compass },
       { label: "Стратегия", href: "/strategy", icon: ChartLine },
       { label: "Спринт", href: "/sprint", icon: CalendarDays },
     ],
   },
   {
-    label: "EXECUTION",
+    label: "Материалы",
     items: [
       { label: "Контент", href: "/content", icon: LayoutList },
       { label: "Брифы", href: "/briefs", icon: ClipboardList },
     ],
   },
   {
-    label: "RESULTS",
+    label: "Результаты",
     items: [
       { label: "Аналитика", href: "/analytics", icon: BarChart3 },
+      { label: "Отчёты", href: "/reports", icon: Files },
       { label: "Репутация", href: "/reputation", icon: Star },
     ],
   },

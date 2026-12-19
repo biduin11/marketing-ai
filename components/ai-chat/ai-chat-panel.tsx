@@ -1,45 +1,29 @@
 "use client"
 
 import { useState, useRef, useEffect, useCallback } from "react"
-import { BotMessageSquare, X, Send, Loader2, ChevronDown } from "lucide-react"
+import { MessageSquareText, Send, Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { useProjectStore } from "@/lib/store/project-store"
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { sendProjectChatMessage, type ChatMessage } from "@/lib/actions/chat"
 
-const WELCOME = "Привет! Я знаю всё о вашем проекте: стратегию, аудиторию, конкурентов и метрики. Задайте любой вопрос."
+const WELCOME = "Задайте вопрос о проекте. Например, какие каналы принесли больше всего заявок за месяц?"
 
-export function AiChatPanel() {
+export function AiChatPanel({ activeProjectId }: { activeProjectId: string }) {
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [input, setInput] = useState("")
   const [loading, setLoading] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
-  const activeProjectId = useProjectStore((s) => s.activeProjectId)
+
 
   useEffect(() => {
-    if (open) {
-      setTimeout(() => inputRef.current?.focus(), 100)
-    }
-  }, [open])
-
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" })
-  }, [messages])
+    bottomRef.current?.scrollIntoView({ block: "nearest" })
+  }, [messages, open])
 
   const send = useCallback(async () => {
     const text = input.trim()
     if (!text || loading) return
-
-    if (!activeProjectId) {
-      setMessages((prev) => [
-        ...prev,
-        { role: "user", content: text },
-        { role: "assistant", content: "Выберите активный проект, чтобы я мог отвечать на вопросы о нём." },
-      ])
-      setInput("")
-      return
-    }
 
     const userMsg: ChatMessage = { role: "user", content: text }
     setMessages((prev) => [...prev, userMsg])
@@ -72,64 +56,29 @@ export function AiChatPanel() {
   }, [input, loading, activeProjectId, messages])
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
-    if (e.key === "Enter" && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault()
       void send()
     }
   }
 
   return (
-    <>
-      {/* Floating button */}
-      <button
-        onClick={() => setOpen((v) => !v)}
-        className={cn(
-          "fixed bottom-6 right-6 z-50 flex size-12 items-center justify-center rounded-full bg-foreground text-background shadow-lg transition-transform hover:scale-105 active:scale-95",
-          open && "rotate-0"
-        )}
-        aria-label="AI Ассистент"
-      >
-        {open ? <ChevronDown className="size-5" /> : <BotMessageSquare className="size-5" />}
-      </button>
-
-      {/* Chat panel */}
-      {open && (
-        <div className="fixed bottom-22 right-6 z-50 flex w-[360px] flex-col rounded-2xl border border-border bg-card shadow-xl"
-          style={{ height: "480px" }}
-        >
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-border px-4 py-3">
-            <div className="flex items-center gap-2">
-              <BotMessageSquare className="size-4 text-foreground" />
-              <span className="text-sm font-semibold text-foreground">AI Ассистент</span>
-            </div>
-            <div className="flex items-center gap-2">
-              {messages.length > 0 && (
-                <button
-                  onClick={() => setMessages([])}
-                  className="text-xs text-muted-foreground hover:text-foreground"
-                >
-                  Очистить
-                </button>
-              )}
-              <button onClick={() => setOpen(false)}>
-                <X className="size-4 text-muted-foreground hover:text-foreground" />
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger aria-label="Чат по проекту" className="flex size-11 items-center justify-center gap-2 rounded-md text-sm hover:bg-muted sm:w-auto sm:px-3">
+        <MessageSquareText className="size-4" />
+        <span className="hidden sm:inline">Чат</span>
+      </DialogTrigger>
+      <DialogContent className="flex h-[min(36rem,calc(100dvh-2rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-md" initialFocus={inputRef}>
+          <div className="flex min-h-14 shrink-0 items-center justify-between border-b pl-4 pr-14">
+            <DialogTitle>Чат по проекту</DialogTitle>
+            {messages.length > 0 && (
+              <button disabled={loading} onClick={() => setMessages([])} className="min-h-11 text-xs text-muted-foreground hover:underline">
+                Очистить
               </button>
-            </div>
+            )}
           </div>
-
-          {/* Messages */}
-          <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
-            {/* Welcome */}
-            <div className="flex gap-2">
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-foreground text-background">
-                <BotMessageSquare className="size-3" />
-              </span>
-              <div className="rounded-2xl rounded-tl-sm bg-muted px-3 py-2 text-sm text-foreground max-w-[85%]">
-                {WELCOME}
-              </div>
-            </div>
-
+          <div role="log" aria-label="Сообщения" className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+            <p className="text-sm leading-relaxed text-muted-foreground">{WELCOME}</p>
             {messages.map((m, i) => (
               <div
                 key={i}
@@ -138,11 +87,6 @@ export function AiChatPanel() {
                   m.role === "user" ? "justify-end" : "justify-start"
                 )}
               >
-                {m.role === "assistant" && (
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-foreground text-background">
-                    <BotMessageSquare className="size-3" />
-                  </span>
-                )}
                 <div
                   className={cn(
                     "rounded-2xl px-3 py-2 text-sm max-w-[85%] whitespace-pre-wrap",
@@ -158,12 +102,9 @@ export function AiChatPanel() {
 
             {loading && (
               <div className="flex gap-2">
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-foreground text-background">
-                  <BotMessageSquare className="size-3" />
-                </span>
                 <div className="flex items-center gap-1.5 rounded-2xl rounded-tl-sm bg-muted px-3 py-2">
                   <Loader2 className="size-3.5 animate-spin text-muted-foreground" />
-                  <span className="text-xs text-muted-foreground">Думаю...</span>
+                  <span className="text-xs text-muted-foreground">Готовим ответ…</span>
                 </div>
               </div>
             )}
@@ -175,6 +116,7 @@ export function AiChatPanel() {
             <div className="flex items-end gap-2">
               <textarea
                 ref={inputRef}
+                aria-label="Вопрос о проекте"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
@@ -182,20 +124,20 @@ export function AiChatPanel() {
                 rows={1}
                 className="flex-1 resize-none rounded-xl border border-border bg-muted px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-foreground max-h-24"
                 style={{ minHeight: "38px" }}
-                disabled={loading}
+                readOnly={loading}
               />
               <button
+                aria-label="Отправить сообщение"
                 onClick={() => void send()}
                 disabled={loading || !input.trim()}
-                className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-foreground text-background disabled:opacity-40 hover:bg-foreground transition-colors"
+                className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-foreground text-background disabled:opacity-40 hover:bg-foreground transition-colors"
               >
                 <Send className="size-3.5" />
               </button>
             </div>
-            <p className="mt-1.5 text-[10px] text-muted-foreground">Enter — отправить, Shift+Enter — новая строка</p>
+            <p className="mt-1.5 hidden sm:block text-xs text-muted-foreground">Enter — отправить, Shift+Enter — новая строка</p>
           </div>
-        </div>
-      )}
-    </>
+      </DialogContent>
+    </Dialog>
   )
 }

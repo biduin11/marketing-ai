@@ -25,7 +25,7 @@ function Sparkline({ values, color }: { values: number[]; color: string }) {
     })
     .join(" ")
   return (
-    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} fill="none">
+    <svg aria-hidden="true" width={w} height={h} viewBox={`0 0 ${w} ${h}`} fill="none">
       <polyline
         points={pts}
         stroke={color}
@@ -37,17 +37,12 @@ function Sparkline({ values, color }: { values: number[]; color: string }) {
   )
 }
 
-function DeltaBadge({ delta }: { delta?: number }) {
-  if (delta === undefined) return null
-  const positive = delta >= 0
+function DeltaBadge({ delta, metric }: { delta: number; metric: CardKey }) {
+  const neutral = metric === "totalSpend" || delta === 0
+  const better = metric === "cpl" ? delta < 0 : delta > 0
   return (
-    <span
-      className={cn(
-        "text-xs font-medium",
-        positive ? "text-success" : "text-danger"
-      )}
-    >
-      {positive ? "↑" : "↓"} {Math.abs(delta).toFixed(1)}%
+    <span className={cn("font-medium", !neutral && (better ? "text-success" : "text-danger"))}>
+      {delta.toLocaleString("ru-RU", { signDisplay: "exceptZero", maximumFractionDigits: 1 })}%
     </span>
   )
 }
@@ -80,7 +75,7 @@ const CARDS: CardDef[] = [
     format: (v) => `${v.toLocaleString("ru-RU", { maximumFractionDigits: 0 })} ₽`,
     sparkKey: "spend",
     color: "var(--color-foreground)",
-    formula: "Σ spend по всем каналам за период",
+    formula: "Расходы по всем каналам за период",
     formulaDesc: "Суммарные маркетинговые расходы",
   },
   {
@@ -89,7 +84,7 @@ const CARDS: CardDef[] = [
     format: (v) => v.toLocaleString("ru-RU"),
     sparkKey: "impressions",
     color: "var(--color-muted-foreground)",
-    formula: "Σ impressions по всем каналам",
+    formula: "Показы по всем каналам",
     formulaDesc: "Сколько раз показались объявления",
   },
   {
@@ -98,13 +93,13 @@ const CARDS: CardDef[] = [
     format: (v) => v.toLocaleString("ru-RU"),
     sparkKey: "clicks",
     color: "var(--color-muted-foreground)",
-    formula: "Σ clicks по всем каналам",
+    formula: "Клики по всем каналам",
     formulaDesc: "Сколько раз кликнули по объявлениям",
   },
   {
     label: "CTR",
     key: "ctr",
-    format: (v) => `${v.toFixed(2)}%`,
+    format: (v) => `${v.toLocaleString("ru-RU", { maximumFractionDigits: 2 })}%`,
     sparkKey: "clicks",
     color: "var(--color-muted-foreground)",
     formula: "CTR = Клики / Показы × 100%",
@@ -116,7 +111,7 @@ const CARDS: CardDef[] = [
     format: (v) => v.toLocaleString("ru-RU"),
     sparkKey: "leads",
     color: "var(--color-muted-foreground)",
-    formula: "Σ leads по всем каналам",
+    formula: "Лиды по всем каналам",
     formulaDesc: "Количество полученных заявок/лидов",
   },
   {
@@ -134,8 +129,8 @@ const CARDS: CardDef[] = [
     format: (v) => v.toLocaleString("ru-RU"),
     sparkKey: "sales",
     color: "var(--color-muted-foreground)",
-    formula: "Σ sales",
-    formulaDesc: "Фактические продажи; при неполных данных показатель недоступен",
+    formula: "Количество продаж",
+    formulaDesc: "Фактические продажи. При неполных данных показатель недоступен",
   },
   {
     label: "Выручка",
@@ -143,7 +138,7 @@ const CARDS: CardDef[] = [
     format: (v) => `${v.toLocaleString("ru-RU", { maximumFractionDigits: 0 })} ₽`,
     sparkKey: "revenue",
     color: "var(--color-muted-foreground)",
-    formula: "Σ revenue по всем каналам за период",
+    formula: "Выручка по всем каналам за период",
     formulaDesc: "Суммарная выручка от маркетинговых активностей",
   },
   {
@@ -163,10 +158,12 @@ function getValue(summary: MetricSummary, key: CardKey): number | null {
       return summary.finance.romi
     case "sales":
       return summary.totalSales
+    case "cpl":
+      return summary.totalLeads ? summary.cpl : null
     case "ctr":
       return summary.totalImpressions > 0
         ? (summary.totalClicks / summary.totalImpressions) * 100
-        : 0
+        : null
     default:
       return (summary as unknown as Record<string, number>)[key] ?? 0
   }
@@ -178,38 +175,43 @@ export function AnalyticsCards({
   timeSeries,
 }: AnalyticsCardsProps) {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-3">
       {CARDS.map((card) => {
         const value = getValue(summary, card.key)
-        const points = timeSeries.map((p) => p[card.sparkKey])
+        const points = timeSeries.map(p => {
+          if (card.key === "ctr") return p.impressions ? p.clicks / p.impressions * 100 : null
+          if (card.key === "cpl") return p.leads ? p.spend / p.leads : null
+          return p[card.sparkKey]
+        })
         const sparkValues = card.key !== "romi" && points.every((p): p is number => typeof p === "number") ? points : []
         const delta = deltas[card.key]
-        const compLabel = delta == null ? "Нет сопоставимых данных" : "vs пред. период"
+
         return (
           <div
             key={card.key}
-            className="rounded-2xl border border-border bg-card p-4 shadow-sm"
+            className="bg-card px-3 pb-3 pt-1 sm:p-4 last:col-span-full sm:last:col-span-1"
           >
-            <div className="mb-1 flex items-center gap-1">
-              <p className="text-[11px] leading-snug text-muted-foreground">
+            <div className="mb-1 flex items-center justify-between gap-1">
+              <p className="text-xs leading-snug text-muted-foreground">
                 {card.label}
               </p>
               {card.formula && (
                 <MetricTooltip formula={card.formula} description={card.formulaDesc} />
               )}
             </div>
-            <p className="text-base font-semibold leading-tight text-foreground">
+            <p className="text-base font-semibold leading-tight tabular-nums text-foreground [overflow-wrap:anywhere]">
               {value == null ? "—" : card.format(value)}
             </p>
-            <div className="mt-1 flex items-center gap-1">
-              <DeltaBadge delta={delta} />
-            </div>
-            <p className="mt-0.5 text-[10px] text-muted-foreground/60">
-              {compLabel}
-            </p>
-            <div className="mt-2">
-              <Sparkline values={sparkValues} color={card.color} />
-            </div>
+            {delta != null && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                <DeltaBadge delta={delta} metric={card.key} /> к прошлому периоду
+              </p>
+            )}
+            {sparkValues.length > 1 && (
+              <div className="mt-2">
+                <Sparkline values={sparkValues} color={card.color} />
+              </div>
+            )}
           </div>
         )
       })}

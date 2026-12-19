@@ -294,7 +294,7 @@ function buildPayload(f: FormState) {
 // ─── UI primitives ────────────────────────────────────────────────────────────
 
 const selectCls =
-  "flex h-9 w-full rounded-lg border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none transition-[color,box-shadow] focus:border-ring focus:ring-3 focus:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+  "flex min-h-11 w-full sm:min-h-10 rounded-lg border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none transition-[color,box-shadow] focus:border-ring focus:ring-3 focus:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
 
 function FieldSelect({
   id, label, value, onChange, options, hint, placeholder = "— выберите —",
@@ -375,7 +375,8 @@ const STEP_LABELS = ["Бизнес", "Аудитория", "Маркетинг",
 function StepperProgress({ step }: { step: number }) {
   return (
     <div className="mt-4 space-y-2">
-      <div className="flex items-center">
+      <p className="text-sm sm:hidden" aria-live="polite">{step} из 5 · {STEP_LABELS[step - 1]}</p>
+      <div className="hidden items-center sm:flex">
         {STEP_LABELS.map((label, i) => {
           const n = i + 1
           const done = n < step
@@ -435,24 +436,21 @@ function Step1({
             Основная информация о компании и предлагаемом продукте или услуге
           </p>
         </div>
-        <div className="shrink-0 rounded-lg border border-border bg-warning/10 px-3 py-2 text-xs text-warning max-w-[220px]">
-          💡 Совет: Будьте конкретны — это поможет AI предложить более точные решения
-        </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="w-name">
             Название компании / бренда<span className="ml-0.5 text-danger">*</span>
           </Label>
           <Input
-            id="w-name"
+            id="w-name" required maxLength={100}
             value={f.name}
             onChange={(e) => set("name", e.target.value)}
             placeholder="Ваш бренд или компания"
             aria-invalid={!!nameError}
           />
-          {nameError && <p className="text-xs text-danger">{nameError}</p>}
+          {nameError && <p role="alert" className="text-xs text-danger">{nameError}</p>}
         </div>
 
         <FieldSelect
@@ -480,7 +478,7 @@ function Step1({
           hint="Средняя сумма одной сделки/продажи"
         />
 
-        <div className="col-span-2">
+        <div className="sm:col-span-2">
           <FieldTextarea
             id="w-products"
             label="Продукт / услуга"
@@ -510,14 +508,15 @@ function Step1({
           <div key={i} className="relative rounded-xl border border-border bg-muted p-4">
             <button
               type="button"
+              aria-label={"Удалить продукт " + (i + 1)}
               onClick={() => onRemoveProduct(i)}
-              className="absolute right-3 top-3 rounded p-0.5 text-muted-foreground hover:text-danger"
+              className="absolute right-1 top-1 grid size-11 place-items-center rounded text-muted-foreground hover:text-danger"
             >
               <Trash2 className="size-3.5" />
             </button>
             <p className="mb-3 text-xs font-medium text-muted-foreground">Продукт {i + 1}</p>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="col-span-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="sm:col-span-2">
                 <FieldText
                   id={`prod-name-${i}`}
                   label="Название продукта"
@@ -542,7 +541,7 @@ function Step1({
                 type="number"
                 placeholder="40"
               />
-              <div className="col-span-2">
+              <div className="sm:col-span-2">
                 <FieldSelect
                   id={`prod-stage-${i}`}
                   label="Стадия"
@@ -565,7 +564,7 @@ function Step1({
       </div>
 
       <SectionLabel>Голос бренда — необязательно</SectionLabel>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <FieldSelect
           id="w-brandtone"
           label="Тон коммуникации"
@@ -656,7 +655,7 @@ function Step3({ f, set }: { f: FormState; set: (k: keyof FormState, v: string) 
         rows={2}
       />
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <FieldText
           id="w-budget"
           label="Ежемесячный бюджет на рекламу (₽)"
@@ -673,7 +672,7 @@ function Step3({ f, set }: { f: FormState; set: (k: keyof FormState, v: string) 
           options={MARKETING_GOAL_OPTIONS}
           placeholder="— необязательно —"
         />
-        <div className="col-span-2">
+        <div className="sm:col-span-2">
           <FieldText
             id="w-website"
             label="Сайт"
@@ -686,7 +685,7 @@ function Step3({ f, set }: { f: FormState; set: (k: keyof FormState, v: string) 
       </div>
 
       <SectionLabel>Соцсети и мессенджеры</SectionLabel>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <FieldText
           id="w-instagram"
           label="Instagram"
@@ -736,7 +735,7 @@ function Step3({ f, set }: { f: FormState; set: (k: keyof FormState, v: string) 
       </div>
 
       <SectionLabel>Точки на картах — необязательно</SectionLabel>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <FieldText
           id="w-yandex"
           label="Яндекс Карты"
@@ -818,7 +817,7 @@ function Step4({ f, set }: { f: FormState; set: (k: keyof FormState, v: string) 
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <FieldText
           id="w-leads"
           label="Заявок в месяц"
@@ -864,8 +863,9 @@ function Step5({
           <div key={i} className="relative rounded-xl border border-border bg-muted p-4">
             <button
               type="button"
+              aria-label={"Удалить конкурента " + (i + 1)}
               onClick={() => onRemoveCompetitor(i)}
-              className="absolute right-3 top-3 rounded p-0.5 text-muted-foreground hover:text-danger"
+              className="absolute right-1 top-1 grid size-11 place-items-center rounded text-muted-foreground hover:text-danger"
             >
               <Trash2 className="size-3.5" />
             </button>
@@ -878,7 +878,7 @@ function Step5({
                 onChange={(v) => onUpdateCompetitor(i, "name", v)}
                 placeholder="Название компании"
               />
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <FieldText
                   id={`comp-site-${i}`}
                   label="Сайт"
@@ -1070,17 +1070,17 @@ export function CompanyWizard({ project }: { project: Project }) {
     <>
       <Button variant="outline" size="sm" onClick={handleOpen}>
         <Pencil className="size-3.5" />
-        Редактировать карточку
+        Изменить карточку
       </Button>
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-2xl">
+      <Dialog open={open} onOpenChange={(value) => { if (!loading) setOpen(value) }}>
+        <DialogContent className="grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-2xl max-sm:h-[calc(100dvh-2rem)]">
           <DialogHeader>
             <DialogTitle>Карточка компании</DialogTitle>
             <StepperProgress step={step} />
           </DialogHeader>
 
-          <div className="max-h-[58vh] overflow-y-auto pr-1">
+          <div key={step} className="min-h-0 overflow-y-auto p-1 sm:max-h-[58dvh]">
             {step === 1 && (
               <Step1
                 f={form}
@@ -1106,7 +1106,7 @@ export function CompanyWizard({ project }: { project: Project }) {
 
           <DialogFooter className="flex-col items-start gap-2 sm:flex-col">
             <p className="text-[11px] text-muted-foreground">
-              Данные сохраняются автоматически · Маркетинг и конкуренты — необязательны
+              Изменения сохранятся на последнем шаге.
             </p>
             <div className="flex w-full items-center justify-end gap-2">
               {step > 1 && (
@@ -1121,7 +1121,7 @@ export function CompanyWizard({ project }: { project: Project }) {
               ) : (
                 <Button size="sm" onClick={handleSave} disabled={loading}>
                   {loading && <Loader2 className="size-3.5 animate-spin" />}
-                  Сохранить →
+                  Сохранить
                 </Button>
               )}
             </div>

@@ -39,13 +39,13 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: 0.5rem;
-  --radius-md: 0.75rem;
-  --radius-lg: 1rem;
-  --radius-xl: 1.25rem;
-  --radius-2xl: 1.5rem;
-  --radius-3xl: 1.5rem;
-  --radius-4xl: 1.5rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 1rem;
+  --radius-4xl: 1.25rem;
   --radius-full: 9999px;
   /* Semantic */
   --color-success: var(--success);
@@ -57,7 +57,7 @@
   --color-brand: var(--brand);
   --color-brand-hover: var(--brand-hover);
   --color-brand-subtle: var(--brand-subtle);
-  /* Finexy semantic type scale */
+  /* Type scale */
   --text-display: 2rem;
   --text-display--line-height: 2.5rem;
   --text-display--font-weight: 700;
@@ -78,124 +78,97 @@
   --text-micro--font-weight: 500;
 }
 
+@font-face {
+  font-family: "Noto Sans";
+  src: url("/fonts/noto-sans/NotoSans-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Sans";
+  src: url("/fonts/noto-sans/NotoSans-Bold.ttf") format("truetype");
+  font-weight: 600 900;
+  font-display: swap;
+}
+
 :root {
-  /* === Finexy Design Tokens === */
-
-  --background: #F0F0F0;
-  --foreground: #17171A;
-  --card: #FFFFFF;
-  --card-foreground: #17171A;
-  --popover: #FFFFFF;
-  --popover-foreground: #17171A;
-  /* Primary button surface — near-black (brand accent lives in --brand) */
-  --primary: #1A1A1A;
-  --primary-foreground: #FFFFFF;
-  --secondary: #F2F2F2;
-  --secondary-foreground: #17171A;
-  --muted: #F2F2F2;
-  --muted-foreground: #8B8D98;
-  --accent: #F2F2F2;
-  --accent-foreground: #17171A;
-  --destructive: #EF4444;
-  --border: #EAEAEA;
-  --input: #EAEAEA;
-  --ring: #DCDCE0;
-  /* Charts — brand orange for primary series, dark→grey scale for the rest */
-  --chart-1: #FF5A1F;
-  --chart-2: #1A1A1A;
-  --chart-3: #2B2B2B;
-  --chart-4: #8B8D98;
-  --chart-5: #B4B6C0;
-  --radius: 1.25rem;
-
-  /* ─ Brand accent (sparse use: CTAs, highlighted cards, profit line) ─ */
-  --brand: #FF5A1F;
-  --brand-hover: #E6501B;
-  --brand-subtle: #FFE7DB;
-
-  /* ─ Semantic tint backgrounds (pill badges) ─ */
-  --success-bg: #DCFCE7;
-  --warning-bg: #FEF3C7;
-  --danger-bg: #FEE2E2;
-
-  /* ─ Sidebar — light surface, matches card ─ */
-  --sidebar: #FFFFFF;
-  --sidebar-foreground: #8B8D98;
-  --sidebar-primary: #8B8D98;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #1A1A1A;
-  --sidebar-accent-foreground: #FFFFFF;
-  --sidebar-border: #EAEAEA;
-  --sidebar-ring: #DCDCE0;
-
-  /* ─ Semantic ─ */
-  --success: #16A34A;
-  --warning: #F59E0B;
-  --danger: #EF4444;
-
-  /* ─ Fonts ─ */
-  --font-sans: var(--font-system-sans);
-  --font-heading: var(--font-system-sans);
-
-  /* ─ Shadows ─ */
-  --shadow-sm: 0 1px 2px rgba(16, 16, 20, 0.04);
-  --shadow-card: 0 2px 8px rgba(16, 16, 20, 0.05);
-  --shadow-md: 0 4px 16px rgba(16, 16, 20, 0.06);
-  --shadow-popover: 0 8px 24px rgba(16, 16, 20, 0.10);
+  color-scheme: light;
+  --background: #f5f6f7;
+  --foreground: #19212a;
+  --card: #fff;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: #1c2833;
+  --primary-foreground: #fff;
+  --secondary: #edf0f2;
+  --secondary-foreground: var(--foreground);
+  --muted: var(--secondary);
+  --muted-foreground: #56616d;
+  --accent: var(--secondary);
+  --accent-foreground: var(--foreground);
+  --destructive: var(--danger);
+  --border: #dce1e6;
+  --input: #828d99;
+  --ring: #1d639e;
+  --chart-1: #d84910;
+  --chart-2: #213243;
+  --chart-3: #3e6a71;
+  --chart-4: #708191;
+  --chart-5: #adb6bb;
+  --radius: 0.625rem;
+  --brand: #b83e0d;
+  --brand-hover: #95300a;
+  --brand-subtle: #ffede2;
+  --success-bg: #def4e8;
+  --warning-bg: #fff1d2;
+  --danger-bg: #ffe8e5;
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: #46525e;
+  --sidebar-primary-foreground: var(--card);
+  --sidebar-accent: var(--secondary);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --success: #126842;
+  --warning: #864708;
+  --danger: #b32c24;
+  --font-sans: "Noto Sans", "Segoe UI", system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --font-system-mono: ui-monospace, Consolas, monospace;
+  --shadow-sm: 0 1px 2px #19212a08;
+  --shadow-card: var(--shadow-sm);
+  --shadow-md: 0 4px 12px #19212a0d;
+  --shadow-popover: 0 12px 40px #19212a24;
 }
 
 .dark {
-  /* ─ Dark mode: derived from Finexy's own --color-bg-dark/-dark-hover
-     (reference has no dark-mode spec — this extrapolates it) ─ */
-  --background: #17171A;
-  --foreground: #F0F0F0;
-  --card: #1A1A1A;
-  --card-foreground: #F0F0F0;
-  --popover: #1A1A1A;
-  --popover-foreground: #F0F0F0;
-  --primary: #F0F0F0;
-  --primary-foreground: #1A1A1A;
-  --secondary: #2B2B2B;
-  --secondary-foreground: #F0F0F0;
-  --muted: #2B2B2B;
-  --muted-foreground: #B4B6C0;
-  --accent: #2B2B2B;
-  --accent-foreground: #F0F0F0;
-  --destructive: #EF4444;
-  --border: #2B2B2B;
-  --input: #2B2B2B;
-  --ring: #3A3A3A;
-  --chart-1: #FF5A1F;
-  --chart-2: #F0F0F0;
-  --chart-3: #B4B6C0;
-  --chart-4: #8B8D98;
-  --chart-5: #5A5C66;
-
-  --brand: #FF5A1F;
-  --brand-hover: #FF7440;
-  --brand-subtle: #3A2115;
-
-  --success-bg: rgba(22, 163, 74, 0.16);
-  --warning-bg: rgba(245, 158, 11, 0.16);
-  --danger-bg: rgba(239, 68, 68, 0.16);
-
-  --sidebar: #1A1A1A;
-  --sidebar-foreground: #8B8D98;
-  --sidebar-primary: #8B8D98;
-  --sidebar-primary-foreground: #F0F0F0;
-  --sidebar-accent: #2B2B2B;
-  --sidebar-accent-foreground: #F0F0F0;
-  --sidebar-border: #2B2B2B;
-  --sidebar-ring: #3A3A3A;
-
-  --success: #22C55E;
-  --warning: #F59E0B;
-  --danger: #EF4444;
-
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.24);
-  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.28);
-  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.32);
-  --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+  --background: #14181d;
+  --foreground: #f1f3f6;
+  --card: #1c2229;
+  --primary: #edf1f5;
+  --primary-foreground: #17212b;
+  --secondary: #2a333e;
+  --muted-foreground: #b7c1ce;
+  --border: #39434e;
+  --input: #818f9e;
+  --ring: #90c7ff;
+  --chart-1: #ff895c;
+  --chart-2: #edf1f5;
+  --chart-3: #87c4c6;
+  --chart-4: #99aaba;
+  --chart-5: #687482;
+  --brand: #ff9668;
+  --brand-hover: #ffb08d;
+  --brand-subtle: #40271f;
+  --success-bg: #19372c;
+  --warning-bg: #413120;
+  --danger-bg: #462626;
+  --sidebar-primary: #c3ceda;
+  --success: #80dfac;
+  --warning: #ffca7e;
+  --danger: #ff938b;
 }
 
 @layer base {
@@ -233,8 +206,35 @@
   }
 }
 
-/* Local system fonts: no external font downloads during build or runtime. */
-:root {
-  --font-system-sans: Arial, "Segoe UI", system-ui, sans-serif;
-  --font-system-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+@layer base {
+  body { overflow-wrap: anywhere; }
+  h1 { letter-spacing: -0.035em; text-wrap: balance; }
+  h2, h3 { letter-spacing: -0.015em; }
+  button:enabled, [role="button"]:not([aria-disabled="true"]), summary { cursor: pointer; }
+  :is(input, textarea, select) { min-width: 0; max-width: 100%; }
+  :is(button, a, input, textarea, select) { scroll-margin-block: 12px; }
+}
+
+:focus-visible:not([tabindex="-1"]) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  :is([data-slot="button"], [data-slot="input"], [data-slot="select-trigger"],
+      [data-slot="dropdown-menu-item"], [data-slot="tabs-trigger"], [data-slot="dialog-close"]) {
+    min-height: 44px;
+  }
+  [data-slot="button"][data-size^="icon"], [data-slot="dialog-close"] { min-width: 44px; }
+  [data-slot="button"][data-variant="default"]:not([data-size^="icon"]) { min-height: 50px; }
+  :is(input, textarea, select):not([type="checkbox"], [type="radio"]) { font-size: 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

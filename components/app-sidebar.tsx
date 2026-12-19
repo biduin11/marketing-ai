@@ -1,5 +1,6 @@
 "use client"
 
+import { Brand } from "@/components/brand"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { signOut } from "next-auth/react"
@@ -59,65 +60,33 @@ export function AppSidebar({
   return (
     <aside
       className={cn(
-        "fixed inset-y-0 left-0 z-50 flex h-screen w-64 shrink-0 flex-col border-r border-border bg-sidebar shadow-xl transition-transform duration-300",
-        "md:static md:z-auto md:w-60 md:shadow-none md:transition-[width] md:duration-200 md:translate-x-0",
-        mobileOpen ? "translate-x-0" : "-translate-x-full",
-        collapsed ? "md:w-14" : "md:w-60"
+        "h-dvh shrink-0 flex-col border-r bg-sidebar",
+        mobileOpen ? "flex w-full" : "hidden lg:flex",
+        !mobileOpen && (collapsed ? "w-16" : "w-60")
       )}
     >
-      {/* Logo */}
-      <div className="flex h-14 items-center gap-2 border-b border-sidebar-border px-3">
-        <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-sidebar-accent">
-          <svg
-            viewBox="0 0 16 16"
-            className="size-3.5 text-sidebar-accent-foreground"
-            fill="none"
-            aria-hidden="true"
+      <div className="flex h-16 shrink-0 items-center gap-2 border-b px-3">
+        {!hideLabels && <Brand />}
+        {mobileOpen ? (
+          <button onClick={onMobileClose} className="ml-auto grid size-11 place-items-center" aria-label="Закрыть меню">
+            <X className="size-5" />
+          </button>
+        ) : (
+          <button
+            onClick={toggle}
+            className={cn("grid size-9 place-items-center rounded-md text-sidebar-primary hover:bg-muted", collapsed ? "mx-auto" : "ml-auto")}
+            title={collapsed ? "Развернуть меню" : "Свернуть меню"}
+            aria-expanded={!collapsed}
           >
-            <path
-              d="M2 11.5 6.5 3l2 5.5L12 6l2 2.5"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <circle cx="12" cy="6" r="1.3" fill="currentColor" />
-          </svg>
-        </div>
-        {!hideLabels && (
-          <span className="truncate text-sm font-semibold text-foreground">
-            AI Marketing OS
-          </span>
+            {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
+          </button>
         )}
-        <button
-          onClick={toggle}
-          className={cn(
-            "ml-auto hidden size-6 items-center justify-center rounded text-sidebar-primary hover:text-foreground md:flex",
-            collapsed && "mx-auto"
-          )}
-          title={collapsed ? "Развернуть" : "Свернуть"}
-        >
-          {collapsed ? (
-            <PanelLeftOpen className="size-4" />
-          ) : (
-            <PanelLeftClose className="size-4" />
-          )}
-        </button>
-        <button
-          onClick={onMobileClose}
-          className="ml-auto flex min-h-[44px] min-w-[44px] items-center justify-center rounded text-sidebar-primary hover:text-foreground md:hidden"
-          aria-label="Закрыть меню"
-        >
-          <X className="size-5" />
-        </button>
       </div>
-
-      {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto p-2">
+      <nav aria-label="Разделы" className="flex-1 overflow-y-auto overscroll-contain p-2">
         {navGroups.map((group, gi) => (
           <div key={gi} className={cn(gi > 0 && "mt-3")}>
             {group.label && !hideLabels && (
-              <p className="mb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-sidebar-primary/50">
+              <p className="mb-1 px-3 text-xs font-medium text-muted-foreground">
                 {group.label}
               </p>
             )}
@@ -134,13 +103,15 @@ export function AppSidebar({
                   <li key={item.href}>
                     <Link
                       href={item.href}
+                      aria-current={isActive ? "page" : undefined}
+                      aria-label={hideLabels ? item.label : undefined}
                       title={hideLabels ? item.label : undefined}
                       onClick={onMobileClose}
                       className={cn(
-                        "flex min-h-[44px] items-center gap-2.5 rounded-full px-3 py-2 text-sm transition-colors md:min-h-0",
+                        "flex min-h-11 items-center gap-2.5 rounded-md px-3 py-1.5 text-sm transition-colors lg:min-h-9",
                         hideLabels && "justify-center",
                         isActive
-                          ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+                          ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground [&_svg]:text-brand"
                           : "text-sidebar-primary hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                       )}
                     >
@@ -168,9 +139,9 @@ export function AppSidebar({
             hideLabels && "justify-center px-0"
           )}
         >
-          <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-xs font-medium text-sidebar-accent-foreground">
+          {!hideLabels && <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-sm font-semibold">
             {(userName ?? userEmail ?? "U").charAt(0).toUpperCase()}
-          </div>
+          </div>}
           {!hideLabels && (
             <div className="min-w-0 flex-1">
               {userName && (
@@ -183,17 +154,15 @@ export function AppSidebar({
               </p>
             </div>
           )}
-          {!hideLabels && (
-            <Button
+          <Button
               variant="ghost"
               size="icon-sm"
               onClick={() => signOut({ redirectTo: "/login" })}
-              title="Выйти"
+              aria-label="Выйти" title="Выйти"
               className="text-sidebar-primary hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
             >
               <LogOut className="size-3.5" />
             </Button>
-          )}
         </div>
       </div>
     </aside>

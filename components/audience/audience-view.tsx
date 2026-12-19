@@ -1,10 +1,11 @@
 "use client"
 
+import { downloadFile } from "@/lib/analytics-display"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import {
-  Sparkles,
+  UserSearch,
   RefreshCw,
   Loader2,
   Users,
@@ -12,8 +13,6 @@ import {
   Zap,
   AlertCircle,
   Download,
-  Calendar,
-  ChevronDown,
   ChevronRight,
   ArrowRight,
   Target,
@@ -94,7 +93,7 @@ export function AudienceView({
 }: AudienceViewProps) {
   const router = useRouter()
   const [loading, setLoading] = useState<LoadingKey>(null)
-  const [activeTab, setActiveTab] = useState(defaultTab)
+  const [activeTab, setActiveTab] = useState(["segments", "personas", "jtbd", "pains", "triggers", "cjm"].includes(defaultTab) ? defaultTab : "overview")
 
   async function generate(
     key: LoadingKey,
@@ -154,17 +153,16 @@ export function AudienceView({
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-heading text-h2 text-foreground">Клиент</h1>
-        <div className="flex items-center gap-3">
-          <button className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-foreground hover:bg-muted">
-            <Download size={15} />
-            Экспорт
-          </button>
-          <button className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground">
-            <Calendar size={15} />
-            {fmtDate(segmentsCreatedAt)}
-            <ChevronDown size={14} />
-          </button>
+        <h1 className="font-heading text-h2 text-foreground">Аудитория</h1>
+        <div className="flex flex-wrap items-center gap-3">
+          {segmentsCreatedAt && <span className="text-sm text-muted-foreground">Сегменты от {fmtDate(segmentsCreatedAt)}</span>}
+          {(hasAnyData || jtbd) && (
+            <Button variant="outline" size="sm" onClick={() =>
+              downloadFile("audience.json", JSON.stringify({ segments, persona, jtbd }, null, 2), "application/json")
+            }>
+              <Download size={15} /> Скачать JSON
+            </Button>
+          )}
         </div>
       </div>
 
@@ -173,21 +171,22 @@ export function AudienceView({
           <TabsTrigger value="overview">Обзор</TabsTrigger>
           <TabsTrigger value="segments">Сегменты</TabsTrigger>
           <TabsTrigger value="personas">Портреты</TabsTrigger>
-          <TabsTrigger value="jtbd">Jobs to be Done</TabsTrigger>
+          <TabsTrigger value="jtbd">Задачи клиентов</TabsTrigger>
           <TabsTrigger value="pains">Боли и потребности</TabsTrigger>
           <TabsTrigger value="triggers">Триггеры</TabsTrigger>
-          <TabsTrigger value="insights">Инсайты</TabsTrigger>
-          <TabsTrigger value="cjm">CJM</TabsTrigger>
+
+          <TabsTrigger value="cjm">Путь клиента</TabsTrigger>
         </TabsList>
 
         {/* ─── ОБЗОР ─── */}
         <TabsContent value="overview" className="mt-6 space-y-6">
           {!hasAnyData ? (
-            <div className="flex h-[40vh] items-center justify-center">
+            <div className="flex items-center justify-center">
               <EmptyState
                 icon={Users}
-                title="Данные не загружены"
-                description="Перейдите во вкладку «Сегменты» или «Портреты» и сгенерируйте данные — Обзор соберёт их автоматически."
+                title="Кто ваши клиенты?"
+                description="Начните с сегментов или портретов. Здесь появится сводка потребностей и мотивов покупки."
+                action={<Button onClick={() => setActiveTab("segments")}>Перейти к сегментам</Button>}
               />
             </div>
           ) : (
@@ -332,7 +331,7 @@ export function AudienceView({
               {/* СЕКЦИЯ 2 — Ключевые портреты */}
               {persona && persona.personas.length > 0 && (
                 <div className="rounded-2xl border border-border bg-card p-6">
-                  <div className="mb-4 flex items-center justify-between">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-base font-semibold text-foreground">
                       Ключевые портреты аудитории
                     </h2>
@@ -540,7 +539,7 @@ export function AudienceView({
 
         {/* ─── СЕГМЕНТЫ ─── */}
         <TabsContent value="segments" className="mt-6">
-          <div className="mb-4 flex items-center justify-between">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-muted-foreground">
               {segments
                 ? `${segments.segments.length} сегментов · версия ${segmentsVersion}`
@@ -565,7 +564,7 @@ export function AudienceView({
                 ) : (
                   <RefreshCw className="size-3.5" />
                 )}
-                Регенерировать
+                Обновить
               </Button>
             ) : (
               <Button
@@ -583,19 +582,19 @@ export function AudienceView({
                 {loading === "segments" ? (
                   <Loader2 className="size-3.5 animate-spin" />
                 ) : (
-                  <Sparkles className="size-3.5" />
+                  <UserSearch className="size-3.5" />
                 )}
-                Сгенерировать
+                Выделить сегменты
               </Button>
             )}
           </div>
 
           {!segments ? (
-            <div className="flex h-[40vh] items-center justify-center">
+            <div className="flex items-center justify-center">
               <EmptyState
                 icon={Users}
                 title="Сегменты не созданы"
-                description="Нажмите «Сгенерировать», чтобы AI выделил ключевые сегменты вашей аудитории."
+                description="После анализа здесь появятся группы клиентов с похожими потребностями."
               />
             </div>
           ) : (
@@ -618,7 +617,7 @@ export function AudienceView({
 
         {/* ─── ПОРТРЕТЫ ─── */}
         <TabsContent value="personas" className="mt-6">
-          <div className="mb-4 flex items-center justify-between">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-muted-foreground">
               {persona
                 ? `${persona.personas.length} персон · версия ${personaVersion}`
@@ -643,7 +642,7 @@ export function AudienceView({
                 ) : (
                   <RefreshCw className="size-3.5" />
                 )}
-                Регенерировать
+                Обновить
               </Button>
             ) : (
               <Button
@@ -661,19 +660,19 @@ export function AudienceView({
                 {loading === "persona" ? (
                   <Loader2 className="size-3.5 animate-spin" />
                 ) : (
-                  <Sparkles className="size-3.5" />
+                  <UserSearch className="size-3.5" />
                 )}
-                Сгенерировать
+                Создать портреты
               </Button>
             )}
           </div>
 
           {!persona ? (
-            <div className="flex h-[40vh] items-center justify-center">
+            <div className="flex items-center justify-center">
               <EmptyState
                 icon={Briefcase}
                 title="Персоны не созданы"
-                description="Нажмите «Сгенерировать», чтобы AI создал детальные Buyer Persona с целями, болями и триггерами."
+                description="В каждом портрете будут цели клиента, его сомнения и причины покупки."
               />
             </div>
           ) : (
@@ -687,7 +686,7 @@ export function AudienceView({
 
         {/* ─── JOBS TO BE DONE ─── */}
         <TabsContent value="jtbd" className="mt-6">
-          <div className="mb-4 flex items-center justify-between">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-muted-foreground">
               {jtbd
                 ? `${jtbd.jobs.length} работ · версия ${jtbdVersion}`
@@ -707,7 +706,7 @@ export function AudienceView({
                 ) : (
                   <RefreshCw className="size-3.5" />
                 )}
-                Регенерировать
+                Обновить
               </Button>
             ) : (
               <Button
@@ -720,19 +719,19 @@ export function AudienceView({
                 {loading === "jtbd" ? (
                   <Loader2 className="size-3.5 animate-spin" />
                 ) : (
-                  <Sparkles className="size-3.5" />
+                  <UserSearch className="size-3.5" />
                 )}
-                Сгенерировать
+                Определить задачи
               </Button>
             )}
           </div>
 
           {!jtbd ? (
-            <div className="flex h-[40vh] items-center justify-center">
+            <div className="flex items-center justify-center">
               <EmptyState
                 icon={Zap}
                 title="JTBD не созданы"
-                description="Нажмите «Сгенерировать», чтобы AI выявил работы, которые клиенты нанимают ваш продукт выполнять."
+                description="Здесь будут ситуации, в которых покупатели выбирают ваш продукт, и результаты, которых они ждут."
               />
             </div>
           ) : (
@@ -747,7 +746,7 @@ export function AudienceView({
         {/* ─── БОЛИ И ПОТРЕБНОСТИ ─── */}
         <TabsContent value="pains" className="mt-6">
           {!persona ? (
-            <div className="flex h-[40vh] items-center justify-center">
+            <div className="flex items-center justify-center">
               <EmptyState
                 icon={AlertCircle}
                 title="Сначала сгенерируйте персоны"
@@ -777,7 +776,7 @@ export function AudienceView({
         {/* ─── ТРИГГЕРЫ ─── */}
         <TabsContent value="triggers" className="mt-6">
           {!persona ? (
-            <div className="flex h-[40vh] items-center justify-center">
+            <div className="flex items-center justify-center">
               <EmptyState
                 icon={Zap}
                 title="Сначала сгенерируйте персоны"
@@ -802,17 +801,6 @@ export function AudienceView({
               ))}
             </div>
           )}
-        </TabsContent>
-
-        {/* ─── ИНСАЙТЫ ─── */}
-        <TabsContent value="insights" className="mt-6">
-          <div className="flex h-[40vh] items-center justify-center">
-            <EmptyState
-              icon={Zap}
-              title="Инсайты скоро появятся"
-              description="Раздел в разработке — здесь будут автоматические инсайты на основе всех данных аудитории."
-            />
-          </div>
         </TabsContent>
 
         {/* ─── CJM ─── */}

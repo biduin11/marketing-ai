@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { Loader2, Sparkles, Copy, Check } from "lucide-react"
+import { Loader2, FilePenLine, Copy, Check } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {
@@ -50,29 +50,30 @@ export function ContentWriteDialog({
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [text, setText] = useState<string | null>(null)
+  const [savingStatus, setSavingStatus] = useState(false)
   const [copied, setCopied] = useState(false)
   const [status, setStatus] = useState<ContentStatus>(item.status ?? "draft")
 
   async function handleStatusChange(next: ContentStatus) {
-    if (next === status) return
-    const previous = status
-    setStatus(next)
-    const result = await updateContentItemStatus({
-      projectId,
-      itemIndex,
-      status: next,
-    })
-    if (!result.success) {
-      toast.error(result.error)
-      setStatus(previous)
-      return
+    if (savingStatus || next === status) return
+    setSavingStatus(true)
+    try {
+      const result = await updateContentItemStatus({ projectId, itemIndex, status: next })
+      if (!result.success) {
+        toast.error(result.error)
+        return
+      }
+      setStatus(next)
+      router.refresh()
+    } catch {
+      toast.error("Не удалось сохранить статус")
+    } finally {
+      setSavingStatus(false)
     }
-    router.refresh()
   }
 
   async function generate() {
     setLoading(true)
-    setText(null)
     try {
       const result = await writeContentText({
         projectId,
@@ -96,7 +97,12 @@ export function ContentWriteDialog({
 
   async function copyText() {
     if (!text) return
-    await navigator.clipboard.writeText(text)
+    try {
+      await navigator.clipboard.writeText(text)
+    } catch {
+      toast.error("Выделите текст и скопируйте его вручную.")
+      return
+    }
     setCopied(true)
     toast.success("Скопировано")
     setTimeout(() => setCopied(false), 2000)
@@ -117,7 +123,7 @@ export function ContentWriteDialog({
       <DialogContent className="sm:max-w-[580px]">
         <DialogHeader>
           <DialogTitle className="text-base">
-            Написать {TYPE_LABELS[item.type] ?? item.type}
+            Текст публикации
           </DialogTitle>
         </DialogHeader>
 
@@ -130,7 +136,7 @@ export function ContentWriteDialog({
             {time && ` · ${time}`}
           </p>
           {item.hook && (
-            <p className="text-xs text-muted-foreground italic">Hook: {item.hook}</p>
+            <p className="text-xs text-muted-foreground italic">Начало — {item.hook}</p>
           )}
         </div>
 
@@ -152,44 +158,35 @@ export function ContentWriteDialog({
         )}
 
         <div className="flex gap-2">
-          {text && (
-            <Button
-              variant="outline"
-              className="flex-1"
-              onClick={() => void generate()}
-              disabled={loading}
-            >
-              {loading ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />}
-              Ещё вариант
-            </Button>
-          )}
           <Button
-            className={text ? "flex-1" : "w-full"}
+            className="w-full"
             onClick={() => void generate()}
             disabled={loading}
           >
             {loading ? (
               <Loader2 className="size-3.5 animate-spin" />
             ) : (
-              <Sparkles className="size-3.5" />
+              <FilePenLine className="size-3.5" />
             )}
-            {loading ? "Генерирую..." : text ? "Перегенерировать" : "Написать текст"}
+            {loading ? "Подготовка текста…" : text ? "Подготовить другой вариант" : "Написать текст"}
           </Button>
         </div>
 
-        <div className="flex items-center gap-2 mt-4 pt-4 border-t border-border">
+        <div className="flex flex-wrap items-center gap-2 mt-2 pt-4 border-t border-border">
           <span className="text-xs text-muted-foreground">Статус:</span>
-          <div className="flex gap-1">
+          <div className="flex flex-wrap gap-2">
             {STATUS_OPTIONS.map((s) => (
               <button
                 key={s.value}
+                disabled={savingStatus}
+                aria-pressed={status === s.value}
                 onClick={() => void handleStatusChange(s.value)}
                 className={cn(
-                  "text-xs px-2 py-1 rounded-full border border-transparent transition-all",
+                  "min-h-11 text-xs px-2 py-1 rounded-md border border-transparent transition-all",
                   s.className,
                   status === s.value
                     ? "ring-2 ring-offset-1 ring-foreground font-semibold"
-                    : "opacity-60 hover:opacity-100"
+                    : "hover:border-foreground"
                 )}
               >
                 {s.label}

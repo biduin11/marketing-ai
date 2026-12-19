@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react"
+import { ChartNoAxesCombined } from "lucide-react"
 import type { ChannelMetrics } from "@/lib/services/analytics.service"
 import { cn } from "@/lib/utils"
 import { Progress } from "@/components/ui/progress"
@@ -37,7 +37,7 @@ function TopCampaigns({ channels }: { channels: ChannelMetrics[] }) {
                     {c.finance.romi == null ? "—" : `${fmt(c.finance.romi)}%`}
                   </span>
                 </div>
-                <Progress value={pct} />
+                <Progress aria-label={"ROMI относительно лидера, " + c.channel} value={pct} />
               </div>
             )
           })}
@@ -76,7 +76,7 @@ function BestCtr({ channels }: { channels: ChannelMetrics[] }) {
                     {c.ctr.toFixed(2)}%
                   </span>
                 </div>
-                <Progress value={pct} barClassName="bg-muted-foreground/50" />
+                <Progress aria-label={"CTR относительно лидера, " + c.channel} value={pct} barClassName="bg-muted-foreground/50" />
               </div>
             )
           })}
@@ -142,9 +142,9 @@ function AiRecommendations({ channels }: { channels: ChannelMetrics[] }) {
 
   // Worst CPL channel
   const worstCpl = [...channels].filter((c) => c.cpl > 0).sort((a, b) => b.cpl - a.cpl)[0]
-  if (worstCpl) {
+  if (worstCpl && channels.some(c => c.cpl > 0 && c.cpl < worstCpl.cpl)) {
     recs.push({
-      text: `Оптимизируйте канал «${worstCpl.channel}» — высокая стоимость лида (${fmt(worstCpl.cpl)} ₽ CPL).`,
+      text: `В канале «${worstCpl.channel}» самая высокая стоимость лида за период — ${fmt(worstCpl.cpl)} ₽.`,
       type: "down",
     })
   }
@@ -160,7 +160,7 @@ function AiRecommendations({ channels }: { channels: ChannelMetrics[] }) {
 
   if (recs.length === 0) {
     recs.push({
-      text: "Добавьте данные по нескольким каналам для персонализированных AI-рекомендаций.",
+      text: "Добавьте данные по нескольким каналам для сравнения показателей.",
       type: "info",
     })
   }
@@ -179,8 +179,8 @@ function AiRecommendations({ channels }: { channels: ChannelMetrics[] }) {
   return (
     <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
       <div className="mb-4 flex items-center gap-2">
-        <Sparkles className="size-4 text-foreground" />
-        <p className="text-sm font-medium text-foreground">AI рекомендации</p>
+        <ChartNoAxesCombined className="size-4 text-foreground" />
+        <p className="text-sm font-medium text-foreground">Рекомендации</p>
       </div>
       <div className="space-y-2.5">
         {recs.map((r, i) => (

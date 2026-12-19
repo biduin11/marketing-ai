@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 import { toast } from "sonner"
-import { Sparkles, RefreshCw, Loader2, Copy, Store } from "lucide-react"
+import { FilePenLine, RefreshCw, Loader2, Copy, Store } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/empty-state"
 import {
@@ -13,21 +13,21 @@ import {
 import type { PlatformKey, PsychotypeKey } from "@/lib/ai/schemas/platform-utp"
 import { cn } from "@/lib/utils"
 
-const PLATFORMS: { id: PlatformKey; label: string; icon: string }[] = [
-  { id: "avito", label: "Авито", icon: "🛒" },
-  { id: "yandex_maps", label: "Яндекс.Карты", icon: "🗺️" },
-  { id: "instagram", label: "Instagram", icon: "📸" },
-  { id: "telegram", label: "Telegram", icon: "✈️" },
-  { id: "vk", label: "ВКонтакте", icon: "💙" },
-  { id: "youtube", label: "YouTube", icon: "▶️" },
-  { id: "tiktok", label: "TikTok", icon: "🎵" },
+const PLATFORMS: { id: PlatformKey; label: string }[] = [
+  { id: "avito", label: "Авито" },
+  { id: "yandex_maps", label: "Яндекс.Карты" },
+  { id: "instagram", label: "Instagram" },
+  { id: "telegram", label: "Telegram" },
+  { id: "vk", label: "ВКонтакте" },
+  { id: "youtube", label: "YouTube" },
+  { id: "tiktok", label: "TikTok" },
 ]
 
-const PSYCHOTYPE_META: { key: PsychotypeKey; label: string; emoji: string }[] = [
-  { key: "traditionalist", label: "Традиционалист", emoji: "🐪" },
-  { key: "independent", label: "Независимый", emoji: "🐯" },
-  { key: "aesthete", label: "Эстет", emoji: "🦚" },
-  { key: "hedonist", label: "Гедонист", emoji: "🐱" },
+const PSYCHOTYPE_META: { key: PsychotypeKey; label: string }[] = [
+  { key: "traditionalist", label: "Традиционалист" },
+  { key: "independent", label: "Независимый" },
+  { key: "aesthete", label: "Эстет" },
+  { key: "hedonist", label: "Гедонист" },
 ]
 
 interface PlatformUtpTabProps {
@@ -85,11 +85,11 @@ export function PlatformUtpTab({ projectId }: PlatformUtpTabProps) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="font-heading text-h3 text-foreground">
+        <h1 className="font-heading text-h2 text-foreground">
           УТП по площадкам
-        </h2>
+        </h1>
         <p className="text-sm text-muted-foreground">
-          AI-заголовки и тексты под формат и аудиторию каждой площадки
+          Выберите площадку, чтобы подготовить заголовки и тексты для её аудитории.
         </p>
       </div>
 
@@ -97,24 +97,24 @@ export function PlatformUtpTab({ projectId }: PlatformUtpTabProps) {
       <div className="flex flex-wrap gap-2">
         {PLATFORMS.map((p) => (
           <button
+            aria-pressed={selectedPlatform === p.id}
             key={p.id}
             type="button"
             onClick={() => selectPlatform(p.id)}
             className={cn(
-              "flex items-center gap-2 rounded-full border px-4 py-2 text-sm transition-colors",
+              "flex items-center gap-2 min-h-11 rounded-md border px-4 py-2 text-sm transition-colors",
               selectedPlatform === p.id
                 ? "border-foreground bg-foreground text-background"
                 : "border-border bg-card text-foreground hover:bg-muted"
             )}
           >
-            <span>{p.icon}</span>
             <span>{p.label}</span>
           </button>
         ))}
       </div>
 
       {!selectedPlatform ? (
-        <div className="flex h-[40vh] items-center justify-center">
+        <div className="flex items-center justify-center">
           <EmptyState
             icon={Store}
             title="Выберите площадку"
@@ -122,7 +122,7 @@ export function PlatformUtpTab({ projectId }: PlatformUtpTabProps) {
           />
         </div>
       ) : isPending ? (
-        <div className="flex h-[40vh] items-center justify-center">
+        <div className="flex items-center justify-center">
           <Loader2 className="size-6 animate-spin text-muted-foreground" />
         </div>
       ) : (
@@ -133,15 +133,15 @@ export function PlatformUtpTab({ projectId }: PlatformUtpTabProps) {
             ) : result ? (
               <RefreshCw className="size-3.5" />
             ) : (
-              <Sparkles className="size-3.5" />
+              <FilePenLine className="size-3.5" />
             )}
-            {result ? "Регенерировать" : `Сгенерировать УТП для ${platformLabel}`}
+            {result ? "Обновить" : `Сгенерировать УТП для ${platformLabel}`}
           </Button>
 
           {!result && !generating && (
             <div className="flex h-[30vh] items-center justify-center">
               <EmptyState
-                icon={Sparkles}
+                icon={FilePenLine}
                 title="УТП ещё не созданы"
                 description={`Нажмите «Сгенерировать УТП для ${platformLabel}», чтобы AI подготовил варианты под каждый психотип.`}
               />
@@ -152,7 +152,7 @@ export function PlatformUtpTab({ projectId }: PlatformUtpTabProps) {
             <>
               <div className="rounded-xl border border-border bg-muted/40 p-4">
                 <p className="mb-1 text-xs font-medium text-foreground">
-                  📊 Аудитория {platformLabel}
+                  Аудитория {platformLabel}
                 </p>
                 <p className="text-sm text-foreground">{result.payload.audience}</p>
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -171,7 +171,7 @@ export function PlatformUtpTab({ projectId }: PlatformUtpTabProps) {
                       className="rounded-2xl border border-border bg-card p-5 shadow-sm"
                     >
                       <p className="mb-3 text-xs font-semibold text-muted-foreground">
-                        {p.emoji} {p.label}
+                        {p.label}
                       </p>
 
                       {variant ? (
@@ -196,7 +196,7 @@ export function PlatformUtpTab({ projectId }: PlatformUtpTabProps) {
                           {variant.tips.length > 0 && (
                             <div className="border-t border-border pt-3">
                               <p className="mb-1 text-xs text-muted-foreground">
-                                💡 Советы для {platformLabel}:
+                                Советы для {platformLabel}:
                               </p>
                               <ul className="space-y-1">
                                 {variant.tips.map((tip, i) => (

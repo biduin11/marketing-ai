@@ -45,16 +45,11 @@ export default async function StrategyPage() {
 
   for (const horizon of horizonValues) {
     const type = horizonArtifactType(horizon)
-    const [latestWithTasks, versions] = await Promise.all([
-      prisma.aiArtifact.findFirst({
-        where: { projectId: project.id, type },
-        orderBy: { version: "desc" },
-        include: { tasks: { where: { done: true }, select: { taskKey: true } } },
-      }),
-      listArtifactVersions(project.id, type),
-    ])
-
-    const doneKeys = latestWithTasks?.tasks.map((t) => t.taskKey) ?? []
+    const versions = await listArtifactVersions(project.id, type)
+    const completed = await prisma.strategyTask.findMany({
+      where: { projectId, artifactId: { in: versions.map(v => v.id) }, done: true },
+      select: { artifactId: true, taskKey: true },
+    })
 
     allVersionEntries[horizon] = versions.flatMap((v) => {
       const parsed = strategySchema.safeParse(v.payload)
@@ -64,7 +59,7 @@ export default async function StrategyPage() {
         version: v.version,
         createdAt: v.createdAt.toISOString(),
         data: parsed.data,
-        doneKeys: v.id === latestWithTasks?.id ? doneKeys : [],
+        doneKeys: completed.filter(task => task.artifactId === v.id).map(task => task.taskKey),
       }]
     })
 

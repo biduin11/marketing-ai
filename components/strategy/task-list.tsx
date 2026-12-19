@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
+import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Calendar } from "lucide-react"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -24,16 +25,20 @@ export function TaskList({ artifactId, tasks }: TaskListProps) {
   const [state, setState] = useState<Record<string, boolean>>(
     Object.fromEntries(tasks.map((t) => [t.taskKey, t.done]))
   )
-  const [, startTransition] = useTransition()
+  const router = useRouter()
+  const [saving, startTransition] = useTransition()
 
   function toggle(taskKey: string) {
     const next = !state[taskKey]
     setState((s) => ({ ...s, [taskKey]: next })) // optimistic
     startTransition(async () => {
-      const result = await toggleStrategyTask({ artifactId, taskKey, done: next })
-      if (!result.success) {
-        setState((s) => ({ ...s, [taskKey]: !next })) // rollback
-        toast.error(result.error)
+      try {
+        const result = await toggleStrategyTask({ artifactId, taskKey, done: next })
+        if (!result.success) throw new Error()
+        router.refresh()
+      } catch {
+        setState((s) => ({ ...s, [taskKey]: !next }))
+        toast.error("Не удалось сохранить статус задачи")
       }
     })
   }
@@ -54,7 +59,7 @@ export function TaskList({ artifactId, tasks }: TaskListProps) {
           </span>
           <span className="tabular-nums text-muted-foreground">{pct}%</span>
         </div>
-        <Progress value={pct} barClassName="bg-success" />
+        <Progress aria-label="Выполнение задач" value={pct} barClassName="bg-success" />
       </div>
 
       <ul className="divide-y divide-border">
@@ -63,6 +68,8 @@ export function TaskList({ artifactId, tasks }: TaskListProps) {
         return (
           <li key={t.taskKey} className="flex items-start gap-3 py-3">
             <Checkbox
+              aria-label={t.task}
+              disabled={saving}
               checked={checked}
               onCheckedChange={() => toggle(t.taskKey)}
               className="mt-0.5"

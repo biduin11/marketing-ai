@@ -4,7 +4,7 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import {
-  Sparkles, RefreshCw, Loader2, Crosshair, Star, Globe,
+  SearchCheck, RefreshCw, Loader2, Crosshair, Star, Globe,
   MessageSquare, TrendingUp, AlertCircle, AlertTriangle,
   Users, Target, Award, Send, Camera, PlayCircle, Music2,
   MapPin, Compass, type LucideIcon,
@@ -187,9 +187,9 @@ export function CompetitorView({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-heading text-h3 text-foreground">Конкуренты</h2>
+          <h1 className="font-heading text-h2 text-foreground">Конкуренты</h1>
           <p className="text-sm text-muted-foreground">
-            Анализ на основе живых данных из интернета
+            Сравнение предложений и отзывов по открытым источникам
             {version && <span className="ml-2 text-xs">· версия {version}</span>}
           </p>
         </div>
@@ -205,26 +205,26 @@ export function CompetitorView({
             ) : (
               <RefreshCw className="size-3.5" />
             )}
-            Регенерировать
+            Обновить
           </Button>
         ) : (
           <Button size="sm" onClick={() => generate(false)} disabled={loading}>
             {loading ? (
               <Loader2 className="size-3.5 animate-spin" />
             ) : (
-              <Sparkles className="size-3.5" />
+              <SearchCheck className="size-3.5" />
             )}
-            Сгенерировать
+            Изучить конкурентов
           </Button>
         )}
       </div>
 
       {!analysis ? (
-        <div className="flex h-[50vh] items-center justify-center">
+        <div className="flex items-center justify-center">
           <EmptyState
             icon={Crosshair}
             title="Анализ конкурентов не создан"
-            description="Нажмите «Сгенерировать» — AI найдёт конкурентов в интернете, проверит отзывы, позиции и онлайн-присутствие."
+            description="Укажите нишу и регион в карточке компании, чтобы уточнить поиск."
           />
         </div>
       ) : (

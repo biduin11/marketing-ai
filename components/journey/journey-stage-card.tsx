@@ -20,12 +20,10 @@ const riskConfig = {
 } as const
 
 function SectionList({
-  icon,
   title,
   items,
   colSpan,
 }: {
-  icon: string
   title: string
   items: string[]
   colSpan?: string
@@ -34,7 +32,7 @@ function SectionList({
   return (
     <div className={colSpan}>
       <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        {icon} {title}
+        {title}
       </p>
       <ul className="space-y-1">
         {items.map((item, i) => (
@@ -55,7 +53,7 @@ export function JourneyStageCard({ stage, index }: JourneyStageCardProps) {
   return (
     <div className="rounded-2xl border border-border bg-card p-6">
       {/* Заголовок */}
-      <div className="mb-2 flex items-start gap-3">
+      <div className="mb-2 flex flex-wrap items-start gap-3">
         <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold text-foreground">
           {index + 1}
         </span>
@@ -69,7 +67,7 @@ export function JourneyStageCard({ stage, index }: JourneyStageCardProps) {
             </p>
           )}
         </div>
-        <div className="flex shrink-0 gap-2">
+        <div className="flex flex-wrap gap-2">
           <span className={`rounded-full border px-2 py-1 text-xs ${emotion.color}`}>
             {emotion.label}
           </span>
@@ -84,12 +82,11 @@ export function JourneyStageCard({ stage, index }: JourneyStageCardProps) {
 
       {/* Сетка секций */}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <SectionList icon="🎯" title="Действия клиента" items={stage.customerActions} />
-        <SectionList icon="📍" title="Точки контакта"   items={stage.touchpoints} />
-        <SectionList icon="⚡" title="Боли и барьеры"   items={stage.painPoints} />
-        <SectionList icon="🚪" title="Причины ухода"    items={stage.churnReasons} />
+        <SectionList title="Действия клиента" items={stage.customerActions} />
+        <SectionList title="Точки контакта"   items={stage.touchpoints} />
+        <SectionList title="Боли и барьеры"   items={stage.painPoints} />
+        <SectionList title="Причины ухода"    items={stage.churnReasons} />
         <SectionList
-          icon="💡"
           title="Возможности"
           items={stage.opportunities}
           colSpan="md:col-span-2"

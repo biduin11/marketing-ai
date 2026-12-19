@@ -4,7 +4,7 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import {
-  Sparkles,
+  ChartNoAxesCombined,
   RefreshCw,
   Download,
   Loader2,
@@ -78,14 +78,6 @@ function QuadrantCard({
     </div>
   )
 }
-
-const COMPANY_STEPS = [
-  { id: "fetch", label: "Собираю данные компании" },
-  { id: "analyze", label: "Анализирую рынок и конкурентов" },
-  { id: "swot", label: "Строю SWOT и позиционирование" },
-  { id: "score", label: "Вычисляю маркетинговый скор" },
-  { id: "save", label: "Сохраняю результат" },
-]
 
 type StatKey = "strengths" | "weaknesses" | "growthPoints" | "recommendations"
 
@@ -187,9 +179,9 @@ export function CompanyView({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-heading text-h3 text-foreground">
+          <h1 className="font-heading text-h2 text-foreground">
             Анализ компании
-          </h2>
+          </h1>
           <p className="text-sm text-muted-foreground">
             {project.name}
             {version !== null && (
@@ -197,7 +189,7 @@ export function CompanyView({
             )}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="grid w-full gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
           <Button size="sm" variant="outline" onClick={() => router.push(`/business-research?project=${encodeURIComponent(project.id)}`)}>
             Исследовать с ИИ
           </Button>
@@ -214,16 +206,16 @@ export function CompanyView({
               ) : (
                 <RefreshCw className="size-3.5" />
               )}
-              Регенерировать
+              Обновить
             </Button>
           ) : (
             <Button size="sm" onClick={() => generate(false)} disabled={loading}>
               {loading ? (
                 <Loader2 className="size-3.5 animate-spin" />
               ) : (
-                <Sparkles className="size-3.5" />
+                <ChartNoAxesCombined className="size-3.5" />
               )}
-              Сгенерировать анализ
+              Провести анализ
             </Button>
           )}
         </div>
@@ -232,7 +224,7 @@ export function CompanyView({
       {/* Generation progress */}
       {loading && (
         <GenerationProgress
-          steps={COMPANY_STEPS}
+          label="Идёт анализ компании"
           completed={genCompleted}
           error={genError}
         />
@@ -240,11 +232,11 @@ export function CompanyView({
 
       {/* Empty state */}
       {!loading && !analysis && (
-        <div className="flex h-[50vh] items-center justify-center">
+        <div className="flex items-center justify-center">
           <EmptyState
-            icon={Sparkles}
-            title="Анализ ещё не сгенерирован"
-            description="Заполните карточку компании и нажмите «Сгенерировать анализ», чтобы AI построил скоркарту, SWOT и рекомендации."
+            icon={ChartNoAxesCombined}
+            title="С чего начать"
+            description="Проверьте описание продукта, аудиторию и цели в карточке. После анализа здесь появятся сильные стороны компании, риски и рекомендации."
           />
         </div>
       )}

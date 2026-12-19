@@ -12,8 +12,6 @@ import {
   ChevronRight,
   RefreshCw,
   Loader2,
-  Bell,
-  Plus,
   BarChart3,
   CheckSquare,
   FileText,
@@ -26,18 +24,10 @@ import {
   Hash,
   Target,
 } from "lucide-react"
-import { Button, buttonVariants } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
+import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { runDirectorAnalysis } from "@/lib/actions/ai"
 import { toggleStrategyTask } from "@/lib/actions/strategy-tasks"
-import { createProject } from "@/lib/actions/projects"
 import type { DirectorAnalysis } from "@/lib/ai/schemas/directorAnalysis"
 import type { MetricSummary, ChannelMetrics } from "@/lib/services/analytics.service"
 import type { ContentPlan } from "@/lib/ai/schemas/contentPlan"
@@ -55,6 +45,8 @@ interface ProjectRow {
 interface TaskRow {
   id: string
   artifactId: string
+  label: string
+  dueDate: string
   taskKey: string
   done: boolean
 }
@@ -243,12 +235,10 @@ export function DashboardView({
 }: DashboardViewProps) {
   const router = useRouter()
   const [refreshing, setRefreshing] = useState(false)
+  const [savingTasks, setSavingTasks] = useState<Record<string, boolean>>({})
   const [tasksDone, setTasksDone] = useState<Record<string, boolean>>(
     () => Object.fromEntries(tasks.map((t) => [t.id, t.done]))
   )
-  const [newProjectOpen, setNewProjectOpen] = useState(false)
-  const [newProjectName, setNewProjectName] = useState("")
-  const [creating, setCreating] = useState(false)
 
   async function handleRefreshDirector() {
     if (!projectId) return
@@ -271,38 +261,23 @@ export function DashboardView({
   async function handleToggle(task: TaskRow) {
     const newDone = !tasksDone[task.id]
     setTasksDone((prev) => ({ ...prev, [task.id]: newDone }))
-    const result = await toggleStrategyTask({
-      artifactId: task.artifactId,
-      taskKey: task.taskKey,
-      done: newDone,
-    })
-    if (!result.success) {
-      setTasksDone((prev) => ({ ...prev, [task.id]: !newDone }))
-      toast.error(result.error)
-    }
-  }
-
-  async function handleCreateProject() {
-    if (!newProjectName.trim()) return
-    setCreating(true)
+    setSavingTasks(prev => ({ ...prev, [task.id]: true }))
     try {
-      const result = await createProject({ name: newProjectName.trim() })
-      if (!result.success) {
-        toast.error(result.error)
-        return
-      }
-      setNewProjectOpen(false)
-      setNewProjectName("")
-      toast.success("Проект создан")
-      router.refresh()
+      const result = await toggleStrategyTask({
+        artifactId: task.artifactId,
+        taskKey: task.taskKey,
+        done: newDone,
+      })
+      if (!result.success) throw new Error()
     } catch {
-      toast.error("Не удалось создать проект")
+      setTasksDone(prev => ({ ...prev, [task.id]: !newDone }))
+      toast.error("Не удалось сохранить статус задачи")
     } finally {
-      setCreating(false)
+      setSavingTasks(prev => ({ ...prev, [task.id]: false }))
     }
   }
 
-  const topPriority = analysis?.priorities.sort((a, b) => a.order - b.order)[0]
+  const topPriority = analysis?.priorities.slice().sort((a, b) => a.order - b.order)[0]
   const anomalies =
     summary && prevSummary ? detectAnomalies(summary, prevSummary) : []
   const badAnomalies = anomalies.filter((a) => a.bad)
@@ -312,16 +287,13 @@ export function DashboardView({
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <h1 className="font-heading text-h2 text-foreground">Главная</h1>
-          <Button size="sm" onClick={() => setNewProjectOpen(true)}>
-            <Plus className="size-3.5" />
-            Новый проект
-          </Button>
+
         </div>
         <div className="rounded-2xl border border-border bg-card p-10 shadow-sm text-center">
           <BotMessageSquare className="mx-auto mb-4 size-10 text-muted-foreground opacity-40" />
           <p className="text-base font-semibold text-foreground mb-1">Выберите активный проект</p>
           <p className="text-sm text-muted-foreground mb-6 max-w-sm mx-auto">
-            Переключитесь на один из ваших проектов через меню слева, чтобы видеть аналитику, задачи и рекомендации AI.
+            Переключитесь на один из ваших проектов в верхней панели, чтобы видеть аналитику, задачи и рекомендации AI.
           </p>
           {projects.length > 0 && (
             <div className="divide-y divide-border rounded-xl border border-border text-left max-w-xs mx-auto">
@@ -339,62 +311,27 @@ export function DashboardView({
             </div>
           )}
         </div>
-        <Dialog open={newProjectOpen} onOpenChange={setNewProjectOpen}>
-          <DialogContent className="sm:max-w-sm">
-            <DialogHeader>
-              <DialogTitle>Новый проект</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4 pt-2">
-              <Input
-                placeholder="Название проекта"
-                value={newProjectName}
-                onChange={(e) => setNewProjectName(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter") void handleCreateProject() }}
-                autoFocus
-              />
-              <Button className="w-full" onClick={() => void handleCreateProject()} disabled={creating || !newProjectName.trim()}>
-                {creating ? <Loader2 className="size-4 animate-spin" /> : "Создать"}
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
+
       </div>
     )
   }
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <h1 className="font-heading text-h2 text-foreground">
-          {projectName ?? "Главная"}
-        </h1>
-        <div className="flex items-center gap-2">
-          <Link
-            href="/inbox"
-            className={cn(buttonVariants({ variant: "outline", size: "icon" }), "h-8 w-8")}
-          >
-            <Bell className="size-3.5" />
-          </Link>
-          <Button size="sm" onClick={() => setNewProjectOpen(true)}>
-            <Plus className="size-3.5" />
-            Новый проект
-          </Button>
-        </div>
+      <div>
+        <p className="mb-1 text-sm text-muted-foreground first-letter:uppercase">{todayRu()}</p>
+        <h1 className="font-heading text-2xl font-semibold sm:text-3xl">{projectName ?? "Обзор"}</h1>
       </div>
-
-      {/* Onboarding Progress */}
       {onboardingSteps && onboardingSteps.some((s) => !s.done) && (
         <OnboardingProgress steps={onboardingSteps} />
       )}
 
-      {/* Morning Brief */}
-      {projectId && (
+      {/* Сегодня */}
+      {(hasContentPlan || analysis || (summary && prevSummary)) && (
         <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-          <div className="flex items-center gap-2 mb-4">
+          <div className="flex flex-wrap items-center gap-2 mb-4">
             <Sunrise className="size-4 text-warning" />
-            <span className="text-sm font-semibold text-foreground">Morning Brief</span>
-            <span className="ml-auto text-xs text-muted-foreground capitalize">{todayRu()}</span>
+            <span className="text-sm font-semibold text-foreground">Сегодня</span>
             {contentPlanUpdatedAt && (
               <span className="text-xs text-muted-foreground border-l border-border pl-2">
                 план от {fmtDate(contentPlanUpdatedAt)}
@@ -407,7 +344,7 @@ export function DashboardView({
             <div>
               <p className="text-xs font-medium text-muted-foreground mb-2">Опубликовать сегодня</p>
               {todayContent.length === 0 ? (
-                <p className="text-xs text-muted-foreground italic">
+                <p className="text-sm text-muted-foreground">
                   {!hasContentPlan
                     ? "Контент-план не создан"
                     : "Сегодня публикаций нет"}
@@ -437,7 +374,7 @@ export function DashboardView({
 
             {/* Next priority from Director */}
             <div>
-              <p className="text-xs font-medium text-muted-foreground mb-2">Приоритет #1</p>
+              <p className="text-xs font-medium text-muted-foreground mb-2">Главная задача</p>
               {topPriority ? (
                 <div className="rounded-lg bg-muted px-2.5 py-2">
                   <p className="text-xs text-foreground leading-relaxed">{topPriority.action}</p>
@@ -451,10 +388,10 @@ export function DashboardView({
 
             {/* Anomalies */}
             <div>
-              <p className="text-xs font-medium text-muted-foreground mb-2">Изменения vs прошлый месяц</p>
+              <p className="text-xs font-medium text-muted-foreground mb-2">Изменения за месяц</p>
               {anomalies.length === 0 ? (
                 <p className="text-xs text-muted-foreground italic">
-                  {summary ? "Значительных изменений нет" : "Нет данных за этот месяц"}
+                  {summary && prevSummary ? "Значительных изменений нет" : summary ? "Нет данных для сравнения" : "Нет данных за этот месяц"}
                 </p>
               ) : (
                 <div className="space-y-1.5">
@@ -485,7 +422,7 @@ export function DashboardView({
         <div className="space-y-5 lg:col-span-3">
           {/* Block 1: AI Director */}
           <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <BotMessageSquare className="size-4 text-foreground" />
                 <span className="text-sm font-semibold text-foreground">AI Директор</span>
@@ -504,25 +441,22 @@ export function DashboardView({
                     ) : (
                       <RefreshCw className="size-3" />
                     )}
-                    Обновить
+                    {analysis ? "Обновить" : "Начать анализ"}
                   </Button>
                 )}
-                <Link href="/director">
-                  <Button variant="ghost" size="sm" className="h-7 gap-1 px-2 text-xs">
-                    Подробнее
-                    <ChevronRight className="size-3" />
-                  </Button>
+                <Link href="/director" className="inline-flex min-h-11 items-center gap-1 px-2 text-sm hover:underline">
+                  Подробнее <ChevronRight className="size-3" />
                 </Link>
               </div>
             </div>
 
             {!analysis ? (
               <p className="mt-4 text-sm text-muted-foreground">
-                Анализ ещё не запущен. Нажмите «Обновить».
+                Получите список приоритетов на основе данных проекта.
               </p>
             ) : (
               <>
-                <div className="mt-4 flex gap-5">
+                <div className="mt-4 flex flex-wrap gap-5">
                   {[
                     {
                       label: "проблем",
@@ -618,7 +552,7 @@ export function DashboardView({
             </div>
             {tasks.length === 0 ? (
               <p className="px-5 py-4 text-sm text-muted-foreground">
-                {projectId ? "Все задачи выполнены" : "Выберите активный проект"}
+                {projectId ? "Нет открытых задач" : "Выберите активный проект"}
               </p>
             ) : (
               <div className="divide-y divide-border">
@@ -629,6 +563,7 @@ export function DashboardView({
                   >
                     <input
                       type="checkbox"
+                      disabled={savingTasks[task.id]}
                       checked={tasksDone[task.id] ?? task.done}
                       onChange={() => handleToggle(task)}
                       className="mt-0.5 h-4 w-4 cursor-pointer rounded border-border accent-[var(--primary)]"
@@ -641,7 +576,8 @@ export function DashboardView({
                           : "text-foreground"
                       )}
                     >
-                      {task.taskKey}
+                      {task.label}
+                      <span className="block text-xs text-muted-foreground">{task.dueDate}</span>
                     </span>
                   </label>
                 ))}
@@ -657,10 +593,10 @@ export function DashboardView({
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <BarChart3 className="size-4 text-foreground" />
-                <p className="text-sm font-medium text-foreground">Метрики</p>
+                <p className="text-sm font-medium text-foreground">Показатели за месяц</p>
               </div>
               <Link href="/analytics" className="text-xs text-muted-foreground hover:text-foreground">
-                этот месяц
+                Аналитика
               </Link>
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -690,9 +626,9 @@ export function DashboardView({
                   curr: summary?.totalLeads ?? null,
                 },
               ].map(({ label, value, prev, curr }) => (
-                <div key={label} className="rounded-xl bg-muted px-3 py-2.5">
+                <div key={label} className="border-t pt-2.5">
                   <p className="text-xs text-muted-foreground">{label}</p>
-                  <div className="mt-0.5 flex items-center">
+                  <div className="mt-0.5 flex flex-wrap items-center">
                     <p className="font-heading text-h3 tabular-nums text-foreground">{value}</p>
                     {curr !== null && prev !== null && (
                       <DeltaBadge current={curr} prev={prev} />
@@ -706,7 +642,7 @@ export function DashboardView({
           {/* Block 5: Top Channels */}
           <div className="rounded-2xl border border-border bg-card">
             <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
-              <p className="text-sm font-medium text-foreground">Топ каналы</p>
+              <p className="text-sm font-medium text-foreground">Каналы продвижения</p>
               <Link
                 href="/analytics"
                 className="flex items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground"
@@ -794,8 +730,8 @@ export function DashboardView({
             <div className="divide-y divide-border">
               {[
                 { label: "Добавить метрики", href: "/analytics", icon: BarChart3, desc: "Данные по каналам" },
-                { label: "Создать отчёт", href: "/reports", icon: FileText, desc: "Weekly / Monthly" },
-                { label: "Запустить AI Директора", href: "/director", icon: BotMessageSquare, desc: "Анализ + приоритеты" },
+                { label: "Создать отчёт", href: "/reports", icon: FileText, desc: "За неделю, месяц или квартал" },
+                { label: "Запустить AI Директора", href: "/director", icon: BotMessageSquare, desc: "Анализ и приоритеты" },
                 { label: "Контент на сегодня", href: "/content", icon: Send, desc: "Готовые тексты" },
               ].map(({ label, href, icon: Icon, desc }) => (
                 <Link
@@ -818,32 +754,7 @@ export function DashboardView({
         </div>
       </div>
 
-      {/* New Project Dialog */}
-      <Dialog open={newProjectOpen} onOpenChange={setNewProjectOpen}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Новый проект</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 pt-2">
-            <Input
-              placeholder="Название проекта"
-              value={newProjectName}
-              onChange={(e) => setNewProjectName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") void handleCreateProject()
-              }}
-              autoFocus
-            />
-            <Button
-              className="w-full"
-              onClick={() => void handleCreateProject()}
-              disabled={creating || !newProjectName.trim()}
-            >
-              {creating ? <Loader2 className="size-4 animate-spin" /> : "Создать"}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+
     </div>
   )
 }

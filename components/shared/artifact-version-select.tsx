@@ -35,8 +35,8 @@ export function ArtifactVersionSelect({
     <div className="flex items-center gap-1.5">
       <History className="size-3.5 text-muted-foreground" />
       <Select value={selectedId} onValueChange={(v) => v && onSelect(v)}>
-        <SelectTrigger className="h-7 w-auto gap-1 border-border bg-card px-2 text-xs">
-          <SelectValue />
+        <SelectTrigger aria-label="Версия плана" className="min-h-9 w-auto gap-1 border-border bg-card px-2 text-xs">
+          <SelectValue>{versions.map(v => v.id === selectedId ? "Версия " + v.version + " · " + fmtDate(v.createdAt) : null)}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           {versions.map((v, idx) => (

@@ -37,7 +37,7 @@ function computeLinearAttribution(channels: ChannelMetrics[]): AttributionData[]
 export function AttributionTab({ attribution, channels }: AttributionTabProps) {
   if (!channels.length || !attribution.length) {
     return (
-      <div className="flex h-[40vh] items-center justify-center">
+      <div className="flex items-center justify-center">
         <EmptyState icon={Share2} title="Нет данных для атрибуции" description="Добавьте метрики по нескольким каналам, чтобы видеть атрибуцию." />
       </div>
     )
@@ -62,7 +62,7 @@ export function AttributionTab({ attribution, channels }: AttributionTabProps) {
           { label: "First Touch", desc: "Весь кредит первому касанию", active: false },
           { label: "Linear", desc: "Кредит равномерно всем касаниям", active: false },
         ].map(({ label, desc, active }) => (
-          <div key={label} className={`rounded-2xl border p-4 shadow-sm ${active ? "border-foreground bg-muted" : "border-border bg-card opacity-60"}`}>
+          <div key={label} className={`rounded-2xl border p-4 shadow-sm ${active ? "border-foreground bg-muted" : "border-border bg-card"}`}>
             <p className="text-sm font-medium text-foreground">{label}</p>
             <p className="mt-0.5 text-xs text-muted-foreground">{desc}</p>
             {active && <span className="mt-2 inline-block rounded-full bg-foreground px-2 py-0.5 text-[10px] font-medium text-background">Текущая модель</span>}
@@ -71,7 +71,7 @@ export function AttributionTab({ attribution, channels }: AttributionTabProps) {
       </div>
 
       {/* Revenue attribution donut + table */}
-      <div className="grid gap-5 lg:grid-cols-[320px_1fr]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
         {/* Donut */}
         <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
           <p className="mb-4 text-sm font-medium text-foreground">Атрибуция выручки (Last Touch)</p>
@@ -104,8 +104,8 @@ export function AttributionTab({ attribution, channels }: AttributionTabProps) {
           <div className="border-b border-border px-5 py-3">
             <p className="text-sm font-medium text-foreground">Сравнение моделей атрибуции</p>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full">
+          <div role="region" aria-label="Модели атрибуции" tabIndex={0} className="overflow-x-auto">
+            <table className="w-full whitespace-nowrap">
               <thead>
                 <tr className="border-b border-border bg-muted">
                   <th className="px-4 py-2.5 text-left text-xs font-medium text-muted-foreground">Канал</th>

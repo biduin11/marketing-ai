@@ -4,7 +4,7 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import {
-  Sparkles,
+  ChartNoAxesCombined,
   RefreshCw,
   Loader2,
   BarChart3,
@@ -43,14 +43,6 @@ interface MarketTabProps {
   version: number | null
   generatedAt: string | null
 }
-
-const GEN_STEPS = [
-  { id: "size", label: "Ищу размер и рост рынка" },
-  { id: "competitors", label: "Оцениваю конкурентов в регионе" },
-  { id: "threats", label: "Анализирую угрозы и возможности" },
-  { id: "dynamics", label: "Строю динамику спроса и цен" },
-  { id: "save", label: "Формирую инсайты и сохраняю" },
-]
 
 const THREAT_TONE: Record<string, string> = {
   critical: "bg-danger",
@@ -183,9 +175,9 @@ export function MarketTab({ projectId, analysis, version, generatedAt }: MarketT
         ) : analysis ? (
           <RefreshCw className="size-3.5" />
         ) : (
-          <Sparkles className="size-3.5" />
+          <ChartNoAxesCombined className="size-3.5" />
         )}
-        {analysis ? "Регенерировать" : "Сгенерировать анализ рынка"}
+        {analysis ? "Обновить" : "Сгенерировать анализ рынка"}
       </Button>
     </div>
   )
@@ -194,7 +186,7 @@ export function MarketTab({ projectId, analysis, version, generatedAt }: MarketT
     return (
       <div className="space-y-6">
         {header}
-        <GenerationProgress steps={GEN_STEPS} completed={genCompleted} error={genError} />
+        <GenerationProgress label="Идёт анализ рынка" completed={genCompleted} error={genError} />
       </div>
     )
   }
@@ -203,7 +195,7 @@ export function MarketTab({ projectId, analysis, version, generatedAt }: MarketT
     return (
       <div className="space-y-6">
         {header}
-        <div className="flex min-h-[50vh] items-center justify-center">
+        <div className="flex items-center justify-center">
           <EmptyState
             icon={BarChart3}
             title="Анализ рынка не создан"
@@ -365,7 +357,7 @@ export function MarketTab({ projectId, analysis, version, generatedAt }: MarketT
         <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
           <div className="mb-3 flex items-center gap-2">
             <span className="flex size-8 items-center justify-center rounded-lg bg-foreground">
-              <Sparkles className="size-4 text-background" />
+              <ChartNoAxesCombined className="size-4 text-background" />
             </span>
             <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               AI Insight

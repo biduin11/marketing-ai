@@ -41,9 +41,9 @@ interface SprintViewProps {
 const CATEGORIES = ["контент", "реклама", "аналитика", "работа с клиентами", "репутация", "стратегия"]
 
 const PRIORITY_META = {
-  HIGH: { label: "🔴 Высокий приоритет", dot: "bg-danger" },
-  MEDIUM: { label: "🟡 Средний приоритет", dot: "bg-warning" },
-  LOW: { label: "⚪ Низкий приоритет", dot: "bg-muted-foreground" },
+  HIGH: { label: "Высокий приоритет", dot: "bg-danger" },
+  MEDIUM: { label: "Средний приоритет", dot: "bg-warning" },
+  LOW: { label: "Низкий приоритет", dot: "bg-muted-foreground" },
 } as const
 
 const CATEGORY_CLASSES: Record<string, string> = {
@@ -180,17 +180,17 @@ export function SprintView({ projectId, initialSprint }: SprintViewProps) {
               </p>
             </div>
           )}
-          <Button onClick={runGenerate} disabled={loading}>
+          {sprint && <Button onClick={runGenerate} disabled={loading}>
             {loading ? (
               <>
                 <Loader2 className="size-3.5 animate-spin" /> Планирую...
               </>
             ) : (
               <>
-                <Zap className="size-3.5" /> {sprint ? "Обновить план" : "Сгенерировать план"}
+                <Zap className="size-3.5" /> Обновить план
               </>
             )}
-          </Button>
+          </Button>}
         </div>
       </div>
 
@@ -201,10 +201,10 @@ export function SprintView({ projectId, initialSprint }: SprintViewProps) {
               <span className="text-xs text-muted-foreground">Прогресс недели</span>
               <span className="text-xs font-medium text-foreground">{progressPct}%</span>
             </div>
-            <Progress value={progressPct} />
+            <Progress aria-label="Выполнение спринта" value={progressPct} />
             {sprint.aiSummary && (
               <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-                ✨ {sprint.aiSummary}
+                {sprint.aiSummary}
               </p>
             )}
           </div>
@@ -218,7 +218,7 @@ export function SprintView({ projectId, initialSprint }: SprintViewProps) {
                 <div key={p}>
                   <div className="mb-3 flex items-center gap-2">
                     <div className={cn("size-2 rounded-full", meta.dot)} />
-                    <h3 className="text-sm font-semibold text-foreground">{meta.label}</h3>
+                    <h2 className="text-sm font-semibold text-foreground">{meta.label}</h2>
                     <span className="text-xs text-muted-foreground">{group.length} задач</span>
                   </div>
                   <div className="space-y-2">
@@ -227,12 +227,15 @@ export function SprintView({ projectId, initialSprint }: SprintViewProps) {
                         key={task.id}
                         className={cn(
                           "rounded-2xl border border-border bg-card p-4 transition-all",
-                          task.completed ? "opacity-60" : "hover:border-foreground/20"
+                          task.completed ? "bg-muted" : "hover:border-foreground/20"
                         )}
                       >
                         <div className="flex items-start gap-3">
                           <button
                             type="button"
+                            aria-label={task.title}
+                            aria-pressed={task.completed}
+                            disabled={isPending}
                             onClick={() => toggleTask(task)}
                             className={cn(
                               "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded border-2 transition-all",
@@ -285,9 +288,10 @@ export function SprintView({ projectId, initialSprint }: SprintViewProps) {
 
                           <button
                             type="button"
+                            aria-label={"Удалить задачу «" + task.title + "»"}
                             onClick={() => deleteTask(task)}
                             disabled={isPending}
-                            className="shrink-0 p-1 text-muted-foreground hover:text-danger"
+                            className="grid size-11 shrink-0 place-items-center text-muted-foreground hover:text-danger"
                           >
                             <X className="size-3.5" />
                           </button>
@@ -309,11 +313,11 @@ export function SprintView({ projectId, initialSprint }: SprintViewProps) {
           </button>
         </>
       ) : (
-        <div className="flex h-[50vh] items-center justify-center">
+        <div className="flex items-center justify-center">
           <EmptyState
             icon={Zap}
             title="Спринт ещё не составлен"
-            description="Нажмите «Сгенерировать план» — AI составит список задач на эту неделю на основе вашей стратегии и метрик."
+            description="Задачи на неделю будут подобраны по стратегии и показателям проекта."
             action={
               <Button onClick={runGenerate} disabled={loading}>
                 {loading ? (
@@ -322,7 +326,7 @@ export function SprintView({ projectId, initialSprint }: SprintViewProps) {
                   </>
                 ) : (
                   <>
-                    <Zap className="size-3.5" /> Сгенерировать план недели
+                    <Zap className="size-3.5" /> Составить план недели
                   </>
                 )}
               </Button>
@@ -358,12 +362,12 @@ export function SprintView({ projectId, initialSprint }: SprintViewProps) {
                   rows={2}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label>Приоритет</Label>
+                  <Label htmlFor="task-priority">Приоритет</Label>
                   <Select value={priority} onValueChange={(v) => v && setPriority(v as SprintTaskItem["priority"])}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
+                    <SelectTrigger id="task-priority" className="w-full">
+                      <SelectValue>{{ HIGH: "Высокий", MEDIUM: "Средний", LOW: "Низкий" }[priority]}</SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="HIGH">Высокий</SelectItem>
@@ -373,9 +377,9 @@ export function SprintView({ projectId, initialSprint }: SprintViewProps) {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Категория</Label>
+                  <Label htmlFor="task-category">Категория</Label>
                   <Select value={category} onValueChange={(v) => v && setCategory(v)}>
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger id="task-category" className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -388,7 +392,7 @@ export function SprintView({ projectId, initialSprint }: SprintViewProps) {
                   </Select>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="task-hours">Часы</Label>
                   <Input

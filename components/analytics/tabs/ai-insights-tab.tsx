@@ -1,4 +1,4 @@
-import { Sparkles, TrendingUp, TrendingDown, AlertCircle, CheckCircle2, Zap } from "lucide-react"
+import { ChartNoAxesCombined, TrendingUp, TrendingDown, AlertCircle, CheckCircle2, Zap } from "lucide-react"
 import type { ChannelMetrics, MetricSummary } from "@/lib/services/analytics.service"
 import { cn } from "@/lib/utils"
 
@@ -131,7 +131,7 @@ export function AiInsightsTab({ summary, channels, healthScore }: AiInsightsTabP
         {/* Health gauge */}
         <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
           <div className="mb-1 flex items-center gap-2">
-            <Sparkles className="size-4 text-foreground" />
+            <ChartNoAxesCombined className="size-4 text-foreground" />
             <p className="text-sm font-medium text-foreground">Здоровье маркетинга</p>
           </div>
           <p className="mb-5 text-xs text-muted-foreground">Условная оценка по доступным данным</p>

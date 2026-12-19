@@ -100,7 +100,7 @@ export function DirectorView({ projectId, analysis, version }: DirectorViewProps
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-heading text-h3 text-foreground">AI Директор</h2>
+          <h1 className="font-heading text-h2 text-foreground">AI Директор</h1>
           <p className="text-sm text-muted-foreground">
             {version ? `Снапшот версии ${version}` : "Стратегический анализ проекта"}
           </p>
@@ -124,11 +124,11 @@ export function DirectorView({ projectId, analysis, version }: DirectorViewProps
       </div>
 
       {!analysis ? (
-        <div className="flex h-[50vh] items-center justify-center">
+        <div className="flex items-center justify-center">
           <EmptyState
             icon={BotMessageSquare}
             title="Анализ не запущен"
-            description="AI Директор сканирует все артефакты и метрики проекта и формирует приоритеты действий."
+            description="Анализ материалов и показателей проекта поможет определить, какие задачи выполнить в первую очередь."
           />
         </div>
       ) : (

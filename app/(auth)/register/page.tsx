@@ -6,6 +6,7 @@ import Link from "next/link"
 import { toast } from "sonner"
 import { Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { PasswordInput } from "@/components/password-input"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { registerSchema } from "@/lib/validations/auth"
@@ -25,6 +26,7 @@ export default function RegisterPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (loading) return
     setFieldErrors({})
 
     const parsed = registerSchema.safeParse(form)
@@ -32,6 +34,7 @@ export default function RegisterPage() {
       setFieldErrors(
         parsed.error.flatten().fieldErrors as FormErrors
       )
+      document.getElementById(Object.keys(parsed.error.flatten().fieldErrors)[0])?.focus()
       return
     }
 
@@ -57,19 +60,14 @@ export default function RegisterPage() {
 
   return (
     <>
-      <div className="mb-6 text-center">
-        <h2 className="text-base font-semibold text-foreground">Регистрация</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Создайте аккаунт, чтобы начать работу
-        </p>
-      </div>
+      <h1 className="mb-6 text-2xl font-semibold">Создать аккаунт</h1>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form noValidate onSubmit={handleSubmit} aria-busy={loading} className="space-y-4">
         {/* Name */}
         <div className="space-y-1.5">
           <Label htmlFor="name">Имя</Label>
           <Input
-            id="name"
+            id="name" required maxLength={120}
             placeholder="Иван Иванов"
             autoComplete="name"
             value={form.name}
@@ -77,18 +75,19 @@ export default function RegisterPage() {
               setForm((f) => ({ ...f, name: e.target.value }))
             }
             aria-invalid={!!fieldErrors.name}
+            aria-describedby={fieldErrors.name ? "name-error" : undefined}
             disabled={loading}
           />
           {fieldErrors.name?.[0] && (
-            <p className="text-xs text-danger">{fieldErrors.name[0]}</p>
+            <p role="alert" id="name-error" className="text-sm text-danger">{fieldErrors.name[0]}</p>
           )}
         </div>
 
         {/* Email */}
         <div className="space-y-1.5">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">Электронная почта</Label>
           <Input
-            id="email"
+            id="email" required maxLength={254}
             type="email"
             placeholder="you@example.com"
             autoComplete="email"
@@ -97,42 +96,43 @@ export default function RegisterPage() {
               setForm((f) => ({ ...f, email: e.target.value }))
             }
             aria-invalid={!!fieldErrors.email}
+            aria-describedby={fieldErrors.email ? "email-error" : undefined}
             disabled={loading}
           />
           {fieldErrors.email?.[0] && (
-            <p className="text-xs text-danger">{fieldErrors.email[0]}</p>
+            <p role="alert" id="email-error" className="text-sm text-danger">{fieldErrors.email[0]}</p>
           )}
         </div>
 
         {/* Password */}
         <div className="space-y-1.5">
           <Label htmlFor="password">Пароль</Label>
-          <Input
-            id="password"
-            type="password"
-            placeholder="Минимум 8 символов"
+          <PasswordInput
+            id="password" required maxLength={72}
             autoComplete="new-password"
             value={form.password}
             onChange={(e) =>
               setForm((f) => ({ ...f, password: e.target.value }))
             }
             aria-invalid={!!fieldErrors.password}
+            aria-describedby={fieldErrors.password ? "password-error" : "password-hint"}
             disabled={loading}
           />
+          <p id="password-hint" className="text-xs text-muted-foreground">Не менее 8 символов</p>
           {fieldErrors.password?.[0] && (
-            <p className="text-xs text-danger">{fieldErrors.password[0]}</p>
+            <p role="alert" id="password-error" className="text-sm text-danger">{fieldErrors.password[0]}</p>
           )}
         </div>
 
-        <Button type="submit" className="w-full" disabled={loading}>
+        <Button type="submit" className="mt-2 min-h-11 w-full" disabled={loading}>
           {loading && <Loader2 className="size-3.5 animate-spin" />}
           Создать аккаунт
         </Button>
       </form>
 
-      <p className="mt-5 text-center text-xs text-muted-foreground">
+      <p className="mt-6 text-center text-sm text-muted-foreground">
         Уже есть аккаунт?{" "}
-        <Link href="/login" className="font-medium text-foreground hover:underline">
+        <Link href="/login" className="inline-block py-2 font-semibold text-foreground underline underline-offset-4">
           Войти
         </Link>
       </p>

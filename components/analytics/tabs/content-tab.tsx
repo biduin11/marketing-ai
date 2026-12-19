@@ -42,7 +42,7 @@ export function ContentTab({ channels, timeSeries, contentPlan }: ContentTabProp
 
   if (!channels.length) {
     return (
-      <div className="flex h-[40vh] items-center justify-center">
+      <div className="flex items-center justify-center">
         <EmptyState
           icon={TrendingUp}
           title="Нет данных по контенту"
@@ -241,8 +241,8 @@ export function ContentTab({ channels, timeSeries, contentPlan }: ContentTabProp
       {/* Content plan volume cross-reference */}
       {planStats && (
         <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-          <p className="mb-1 text-sm font-medium text-foreground">Контент-план vs каналы</p>
-          <p className="mb-4 text-xs text-muted-foreground">Запланировано публикаций по платформам из последнего контент-плана</p>
+          <p className="mb-1 text-sm font-medium text-foreground">Публикации по площадкам</p>
+          <p className="mb-4 text-xs text-muted-foreground">По данным последнего контент-плана</p>
           <div className="flex flex-wrap gap-2">
             {Object.entries(planStats).sort((a, b) => b[1] - a[1]).map(([platform, count]) => (
               <div key={platform} className="flex items-center gap-1.5 rounded-lg border border-border bg-muted px-3 py-1.5">

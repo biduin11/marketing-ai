@@ -220,7 +220,7 @@ export function PlatformsTab({
       </div>
 
       {platforms.length === 0 ? (
-        <div className="flex min-h-[40vh] items-center justify-center">
+        <div className="flex items-center justify-center">
           <EmptyState
             icon={LayoutList}
             title="Площадки не добавлены"

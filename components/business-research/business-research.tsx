@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition, type FormEvent } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Loader2, Sparkles } from "lucide-react"
+import { Loader2, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -194,10 +194,10 @@ export function BusinessResearch(props: Props) {
     if (draftId) act(() => saveResearchField(draftId, props.revision, { key, mode, value }))
   }
 
-  return <main className="mx-auto max-w-5xl space-y-6 p-2 sm:p-4">
+  return <div className="mx-auto max-w-5xl space-y-6 p-2 sm:p-4">
     <header className="space-y-2">
       <Link href={props.projectId ? "/company" : "/"} className="text-sm underline">Назад</Link>
-      <h1 className="font-heading text-2xl">AI Business Research</h1>
+      <h1 className="font-heading text-2xl">Исследование компании</h1>
       <p className="text-sm text-muted-foreground">Заполните вводные, проверьте черновик и перенесите подтверждённые ответы в анкету.</p>
     </header>
     <form className="space-y-3 rounded-xl border p-4" onSubmit={(e) => { e.preventDefault(); saveInputs() }}>
@@ -240,7 +240,7 @@ export function BusinessResearch(props: Props) {
         </div>)}
         <Button disabled={busy || unsavedInputs} onClick={() => run(true)}>Продолжить без поиска</Button>
       </> : <Button onClick={() => run()} disabled={busy || unsavedInputs}>
-        <Sparkles className="size-4" /> {props.status ? "Повторить исследование" : "Заполнить с ИИ"}
+        <Search className="size-4" /> {props.status ? "Повторить исследование" : "Заполнить с ИИ"}
       </Button>}
     </section>}
     {props.hasInputs && <>
@@ -299,5 +299,5 @@ export function BusinessResearch(props: Props) {
         }}>Применить подтверждённые ответы</Button>
       </div>
     </>}
-  </main>
+  </div>
 }

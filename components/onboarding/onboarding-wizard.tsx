@@ -4,8 +4,8 @@ import Link from "next/link"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Loader2, ChevronRight, Sparkles } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Loader2, ChevronRight } from "lucide-react"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -53,11 +53,11 @@ export function OnboardingWizard() {
     setLoading(true)
     try {
       const result = await createProject({
-        name: form.name,
+        name: form.name.trim(),
         niche: form.niche || undefined,
         website: form.website || undefined,
         goals: form.goals || undefined,
-        budget: form.budget ? parseInt(form.budget) : undefined,
+        budget: form.budget ? Number(form.budget) : undefined,
         competitors: form.competitors
           ? form.competitors.split(",").map((c) => c.trim()).filter(Boolean)
           : undefined,
@@ -69,7 +69,7 @@ export function OnboardingWizard() {
       }
 
       await setActiveProject(result.data.id)
-      toast.success("Проект создан! Начинаем работу.")
+      toast.success("Проект создан")
       router.push("/company")
       router.refresh()
     } catch {
@@ -80,10 +80,10 @@ export function OnboardingWizard() {
   }
 
   if (!manual) {
-    return <div className="w-full max-w-md space-y-4 rounded-xl border p-6 text-center">
-      <h1 className="font-heading text-h2">Создайте первый проект</h1>
-      <p className="text-sm text-muted-foreground">ИИ подготовит черновик анкеты по вашим вводным. Перед сохранением вы сможете проверить ответы.</p>
-      <Link className="block rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground" href="/business-research">
+    return <div className="w-full max-w-md space-y-4 rounded-xl border bg-card p-5 sm:p-8">
+      <h1 className="text-2xl font-semibold">Первый проект</h1>
+      <p className="text-sm text-muted-foreground">Укажите название компании и цели. Можно поручить ИИ подготовку черновика и проверить его перед сохранением.</p>
+      <Link className={buttonVariants({className: "w-full min-h-[50px]"})} href="/business-research">
         Заполнить с ИИ
       </Link>
       <Button variant="outline" className="w-full" onClick={() => setManual(true)}>Заполнить самостоятельно</Button>
@@ -93,15 +93,9 @@ export function OnboardingWizard() {
   return (
     <div className="mx-auto w-full max-w-md">
       {/* Header */}
-      <div className="mb-8 text-center">
-        <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-2xl bg-foreground">
-          <Sparkles className="size-5 text-background" />
-        </div>
-        <h1 className="font-heading text-h2 text-foreground">Добро пожаловать в AI Marketing OS</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Создайте первый проект за 3 шага</p>
-      </div>
-
-      {/* Step indicator */}
+      <h1 className="mb-6 text-center text-2xl font-semibold" aria-live="polite">
+        {STEPS[step]} · шаг {step + 1} из 3
+      </h1>
       <div className="mb-8 flex items-center justify-center gap-2">
         {STEPS.map((label, i) => (
           <div key={i} className="flex items-center gap-2">
@@ -117,7 +111,7 @@ export function OnboardingWizard() {
               >
                 {i < step ? "✓" : i + 1}
               </div>
-              <span className="text-[10px] text-muted-foreground">{label}</span>
+              <span className="text-xs text-muted-foreground">{label}</span>
             </div>
             {i < STEPS.length - 1 && (
               <div className={`mb-4 h-px w-8 ${i < step ? "bg-foreground" : "bg-muted"}`} />
@@ -127,7 +121,13 @@ export function OnboardingWizard() {
       </div>
 
       {/* Card */}
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+      <form className="rounded-xl border bg-card p-4 sm:p-6" onSubmit={(event) => {
+        event.preventDefault()
+        if (!loading) {
+          if (step < 2) next()
+          else void submit()
+        }
+      }}>
         {step === 0 && (
           <div className="space-y-4">
             <div>
@@ -135,7 +135,7 @@ export function OnboardingWizard() {
                 Название компании <span className="text-danger">*</span>
               </Label>
               <Input
-                id="name"
+                id="name" required maxLength={100}
                 placeholder="Например: «Альфа Маркетинг»"
                 value={form.name}
                 onChange={(e) => set("name", e.target.value)}
@@ -147,8 +147,8 @@ export function OnboardingWizard() {
                 Ниша / отрасль
               </Label>
               <Input
-                id="niche"
-                placeholder="Например: «EdTech, B2B SaaS, e-commerce»"
+                id="niche" maxLength={200}
+                placeholder="Например, производство мебели"
                 value={form.niche}
                 onChange={(e) => set("niche", e.target.value)}
               />
@@ -163,8 +163,8 @@ export function OnboardingWizard() {
                 Маркетинговые цели
               </Label>
               <Textarea
-                id="goals"
-                placeholder="Например: «Увеличить MRR на 30% за квартал, снизить CAC до 1500₽»"
+                id="goals" maxLength={1000}
+                placeholder="Например, получить 30 заявок на замер за месяц"
                 value={form.goals}
                 onChange={(e) => set("goals", e.target.value)}
                 rows={3}
@@ -193,7 +193,7 @@ export function OnboardingWizard() {
                 Сайт
               </Label>
               <Input
-                id="website"
+                id="website" type="url"
                 placeholder="https://example.com"
                 value={form.website}
                 onChange={(e) => set("website", e.target.value)}
@@ -214,25 +214,21 @@ export function OnboardingWizard() {
         )}
 
         <div className="mt-6 flex justify-between gap-3">
-          {step > 0 ? (
-            <Button variant="outline" size="sm" onClick={() => setStep((s) => s - 1)}>
+          <Button type="button" disabled={loading} variant="outline" size="sm" onClick={() => step === 0 ? setManual(false) : setStep((s) => s - 1)}>
               Назад
             </Button>
-          ) : (
-            <div />
-          )}
           {step < 2 ? (
-            <Button size="sm" onClick={next}>
+            <Button type="submit" size="sm">
               Далее <ChevronRight className="size-3.5" />
             </Button>
           ) : (
-            <Button size="sm" onClick={submit} disabled={loading}>
-              {loading ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />}
+            <Button type="submit" size="sm" disabled={loading}>
+              {loading && <Loader2 className="size-3.5 animate-spin" />}
               Создать проект
             </Button>
           )}
         </div>
-      </div>
+      </form>
     </div>
   )
 }

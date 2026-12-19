@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { Pencil, Trash2, Loader2 } from "lucide-react"
 import type { Metric } from "@prisma/client"
 import { deleteMetric } from "@/lib/actions/metrics"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 
 interface MetricsListProps {
@@ -59,8 +60,8 @@ export function MetricsList({ metrics, onEdit }: MetricsListProps) {
         {metrics.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">Метрик пока нет</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
+          <div role="region" aria-label="Введённые метрики" tabIndex={0} className="overflow-x-auto">
+            <table className="w-full whitespace-nowrap">
               <thead>
                 <tr className="border-b border-border bg-muted">
                   <th className="px-4 py-2.5 text-left text-xs font-medium text-muted-foreground">Дата</th>
@@ -74,7 +75,7 @@ export function MetricsList({ metrics, onEdit }: MetricsListProps) {
                   <th className="px-4 py-2.5 text-right text-xs font-medium text-muted-foreground">Продажи</th>
                   <th className="px-4 py-2.5 text-right text-xs font-medium text-muted-foreground">Новые клиенты</th>
                   <th className="px-4 py-2.5 text-right text-xs font-medium text-muted-foreground">Валовая прибыль до рекламы (₽)</th>
-                  <th className="w-20 px-4 py-2.5" />
+                  <th className="w-20 px-4 py-2.5">Действия</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -97,14 +98,14 @@ export function MetricsList({ metrics, onEdit }: MetricsListProps) {
                         <div className="flex items-center justify-end gap-1">
                           <button
                             onClick={() => onEdit(m)}
-                            className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-border hover:text-foreground"
+                            className="grid size-11 place-items-center rounded-md sm:size-9 text-muted-foreground transition-colors hover:bg-border hover:text-foreground"
                             title="Редактировать"
                           >
                             <Pencil size={14} />
                           </button>
                           <button
                             onClick={() => setConfirmMetric(m)}
-                            className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-danger/10 hover:text-red-500"
+                            className="grid size-11 place-items-center rounded-md sm:size-9 text-muted-foreground transition-colors hover:bg-danger/10 hover:text-red-500"
                             title="Удалить"
                           >
                             <Trash2 size={14} />
@@ -121,9 +122,9 @@ export function MetricsList({ metrics, onEdit }: MetricsListProps) {
 
       {/* Delete confirm modal */}
       {confirmMetric && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 shadow-xl">
-            <h3 className="mb-1 text-base font-semibold text-foreground">Удалить запись?</h3>
+        <Dialog open onOpenChange={value => { if (!value && !loadingDelete) setConfirmMetric(null) }}>
+          <DialogContent>
+            <DialogTitle>Удалить запись?</DialogTitle>
             <p className="mb-5 text-sm text-muted-foreground">
               Метрика по каналу «{confirmMetric.channel}» за {formatDate(confirmMetric.date)} будет
               удалена безвозвратно.
@@ -147,8 +148,8 @@ export function MetricsList({ metrics, onEdit }: MetricsListProps) {
                 Удалить
               </Button>
             </div>
-          </div>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
     </>
   )

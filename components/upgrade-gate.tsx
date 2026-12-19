@@ -1,6 +1,6 @@
 import Link from "next/link"
-import { Zap } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { PLAN_LIMITS } from "@/lib/config/plans"
+import { buttonVariants } from "@/components/ui/button"
 
 interface UpgradeGateProps {
   reason?: string
@@ -20,20 +20,12 @@ export function UpgradeGate({
   return (
     <div className={`rounded-2xl border border-border bg-warning/10 p-5 ${className ?? ""}`}>
       <div className="flex items-start gap-3">
-        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-warning/10">
-          <Zap className="size-4 text-warning" />
-        </div>
         <div className="flex-1">
           <p className="text-sm font-semibold text-foreground">{title}</p>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            {reason ?? "На плане Free доступен 1 проект с неограниченными AI-генерациями. Перейдите на Pro чтобы вести несколько проектов."}
+            {reason ?? `На тарифе Free доступно генераций в месяц — ${PLAN_LIMITS.FREE.maxGenerationsPerMonth}. Чтобы вести несколько проектов, выберите Pro или Max.`}
           </p>
-          <Link href="/settings">
-            <Button size="sm" className="mt-3">
-              <Zap className="size-3.5" />
-              Перейти на Pro
-            </Button>
-          </Link>
+          <Link href="/settings" className={buttonVariants({size: "sm", className: "mt-3"})}>Сравнить тарифы</Link>
         </div>
       </div>
     </div>

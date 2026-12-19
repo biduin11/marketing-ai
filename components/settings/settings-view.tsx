@@ -31,10 +31,10 @@ export function SettingsView({ name, email, usage, projectCount, maxProjects, pr
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? projects[0] ?? null
 
   return (
-    <div className="mx-auto max-w-xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
       <div>
-        <h2 className="font-heading text-h3 text-foreground">Настройки</h2>
-        <p className="text-sm text-muted-foreground">Профиль, план и расход AI</p>
+        <h1 className="font-heading text-h2 text-foreground">Настройки</h1>
+        <p className="text-sm text-muted-foreground">Профиль, тариф и параметры проекта</p>
       </div>
 
       {/* Profile */}

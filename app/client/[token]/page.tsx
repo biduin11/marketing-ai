@@ -20,16 +20,16 @@ export default async function ClientPage({
 
   if (!data) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
+      <main className="flex min-h-dvh p-6 items-center justify-center bg-background">
         <div className="text-center">
-          <p className="mb-2 text-2xl font-semibold text-foreground">
-            Доступ недоступен
-          </p>
+          <h1 className="mb-2 text-2xl font-semibold text-foreground">
+            Ссылка недействительна
+          </h1>
           <p className="text-sm text-muted-foreground">
-            Ссылка недействительна или срок её действия истёк
+            Попросите владельца проекта прислать новую ссылку.
           </p>
         </div>
-      </div>
+      </main>
     )
   }
 

@@ -10,7 +10,6 @@ import {
   FileText,
   Mail,
   Users,
-  Sparkles,
 } from "lucide-react"
 import type { ContentPlan } from "@/lib/ai/schemas/contentPlan"
 import { ContentWriteDialog } from "@/components/content/content-write-dialog"
@@ -70,6 +69,10 @@ function getStatus(item: CalendarItem): string {
   return (item as { status?: string }).status ?? "draft"
 }
 
+const STATUS_LABELS: Record<string, string> = {
+  draft: "Черновик", ready: "Подготовлено", review: "На согласовании", published: "Опубликовано",
+}
+
 const STATUS_CLS: Record<string, string> = {
   published: "bg-foreground",
   review: "bg-muted-foreground/60",
@@ -91,7 +94,9 @@ export function ContentCalendar({ items, projectId }: ContentCalendarProps) {
   )
   const openWrite = (item: CalendarItem, index: number) => setWriteItem({ item, index })
 
-  const weekItems = items.filter((i) => i.week === selectedWeek)
+  const filtered = items.filter(item => platformFilter === "all" || inferPlatform(item) === platformFilter)
+  const weekItems = filtered.filter(item => Math.ceil(item.day / 7) === selectedWeek)
+  const shown = view === "week" ? weekItems : filtered
   const visiblePlatforms: PlatformEntry[] =
     platformFilter === "all"
       ? [...PLATFORMS]
@@ -104,11 +109,12 @@ export function ContentCalendar({ items, projectId }: ContentCalendarProps) {
         {/* Platform filter */}
         <div className="relative">
           <select
+            aria-label="Площадка"
             value={platformFilter}
             onChange={(e) =>
               setPlatformFilter(e.target.value as PlatformId | "all")
             }
-            className="appearance-none rounded-lg border border-border bg-card py-1.5 pl-3 pr-7 text-sm text-foreground focus:outline-none"
+            className="min-h-11 appearance-none rounded-md border border-border bg-card py-1.5 pl-3 pr-7 text-sm text-foreground focus:outline-none"
           >
             <option value="all">Все площадки</option>
             {PLATFORMS.map((p) => (
@@ -120,16 +126,17 @@ export function ContentCalendar({ items, projectId }: ContentCalendarProps) {
           <ChevronDown className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
         </div>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
           {/* Week tabs */}
           {view === "week" && (
             <div className="flex gap-1">
               {WEEKS.map((w) => (
                 <button
                   key={w}
+                  aria-pressed={w === selectedWeek}
                   onClick={() => setSelectedWeek(w)}
                   className={cn(
-                    "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                    "min-h-11 rounded-md px-2.5 py-1 text-sm font-medium transition-colors",
                     selectedWeek === w
                       ? "bg-foreground text-background"
                       : "bg-muted text-muted-foreground hover:bg-muted"
@@ -146,9 +153,10 @@ export function ContentCalendar({ items, projectId }: ContentCalendarProps) {
             {(["week", "month"] as const).map((v) => (
               <button
                 key={v}
+                aria-pressed={v === view}
                 onClick={() => setView(v)}
                 className={cn(
-                  "px-3 py-1.5 text-sm transition-colors",
+                  "min-h-11 px-3 py-1.5 text-sm transition-colors",
                   view === v
                     ? "bg-foreground font-medium text-background"
                     : "bg-card text-muted-foreground hover:bg-muted"
@@ -161,16 +169,30 @@ export function ContentCalendar({ items, projectId }: ContentCalendarProps) {
         </div>
       </div>
 
-      {view === "week" ? (
-        <WeekGrid
-          items={weekItems}
-          allItems={items}
-          platforms={visiblePlatforms}
-          week={selectedWeek}
-          onWrite={openWrite}
-        />
+      {shown.length === 0 ? (
+        <p className="rounded-lg border bg-card p-6 text-sm text-muted-foreground">Нет публикаций за этот период. Измените площадку или период.</p>
       ) : (
-        <MonthGrid items={items} onWrite={openWrite} />
+        <>
+          <div className="divide-y rounded-lg border bg-card xl:hidden">
+            {[...shown].sort((a, b) => a.day - b.day || (a.time ?? "").localeCompare(b.time ?? "")).map(item => (
+              <button key={items.indexOf(item)} className="block w-full p-4 text-left hover:bg-muted"
+                onClick={() => openWrite(item, items.indexOf(item))}>
+                <span className="block text-xs text-muted-foreground">
+                  День {item.day} · {getTime(item)} {PLATFORMS.find(p => p.id === inferPlatform(item))?.label}
+                </span>
+                <span className="my-1 block text-sm font-medium">{item.title}</span>
+                <span className="block text-xs text-muted-foreground">{getFormat(item)} · {STATUS_LABELS[getStatus(item)]}</span>
+              </button>
+            ))}
+          </div>
+          <div className="hidden xl:block">
+            {view === "week" ? (
+              <WeekGrid items={weekItems} allItems={items} platforms={visiblePlatforms} week={selectedWeek} onWrite={openWrite} />
+            ) : (
+              <MonthGrid items={filtered} onWrite={item => openWrite(item, items.indexOf(item))} />
+            )}
+          </div>
+        </>
       )}
 
       {writeItem && (
@@ -184,14 +206,9 @@ export function ContentCalendar({ items, projectId }: ContentCalendarProps) {
       )}
 
       {/* Status legend */}
-      <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-muted-foreground">
+      <div className="hidden flex-wrap items-center gap-4 pt-1 text-xs text-muted-foreground xl:flex">
         <span className="font-medium text-foreground">Статусы публикаций:</span>
-        {[
-          { key: "draft", label: "Черновик" },
-          { key: "ready", label: "Подготовлено" },
-          { key: "review", label: "На согласовании" },
-          { key: "published", label: "Опубликовано" },
-        ].map(({ key, label }) => (
+        {Object.entries(STATUS_LABELS).map(([key, label]) => (
           <span key={key} className="flex items-center gap-1.5">
             <span
               className={cn(
@@ -260,7 +277,7 @@ function WeekGrid({
 
         {/* Platform rows */}
         {platforms.map(({ id, label, Icon }) => {
-          const platformTotal = allItems.filter(
+          const platformTotal = items.filter(
             (i) => inferPlatform(i) === id
           ).length
           return (
@@ -294,7 +311,7 @@ function WeekGrid({
                   >
                     {cellItems.length === 0 ? (
                       <div className="flex h-full min-h-[64px] items-center justify-center">
-                        <span className="text-xs text-muted-foreground/25">
+                        <span className="text-xs text-muted-foreground">
                           —
                         </span>
                       </div>
@@ -305,9 +322,12 @@ function WeekGrid({
                           const format = getFormat(item)
                           const status = getStatus(item)
                           return (
-                            <div
+                            <button
                               key={idx}
-                              className="group rounded-lg border border-border bg-card p-1.5 shadow-sm"
+                              aria-label={item.title + ", " + STATUS_LABELS[status] + ", написать текст"}
+                              title={item.title}
+                              onClick={() => onWrite(item, allItems.indexOf(item))}
+                              className="w-full rounded-md border bg-card p-1.5 text-left hover:border-foreground"
                             >
                               <div className="mb-0.5 flex items-center justify-between gap-1">
                                 <span className="text-[10px] font-medium text-foreground">
@@ -327,15 +347,8 @@ function WeekGrid({
                                 <span className="inline-block rounded bg-muted px-1 py-0.5 text-[10px] text-muted-foreground">
                                   {format}
                                 </span>
-                                <button
-                                  onClick={() => onWrite(item, allItems.indexOf(item))}
-                                  className="hidden group-hover:flex items-center gap-0.5 rounded bg-foreground px-1.5 py-0.5 text-[10px] font-medium text-background"
-                                >
-                                  <Sparkles className="size-2.5" />
-                                  Написать
-                                </button>
                               </div>
-                            </div>
+                            </button>
                           )
                         })}
                       </div>
@@ -372,9 +385,9 @@ function MonthGrid({
     instagram: "bg-muted text-foreground",
     telegram: "bg-muted text-foreground",
     vk: "bg-muted text-foreground",
-    youtube: "bg-red-100 text-danger",
-    blog: "bg-emerald-100 text-success",
-    email: "bg-orange-100 text-warning",
+    youtube: "bg-danger-bg text-danger",
+    blog: "bg-success-bg text-success",
+    email: "bg-warning-bg text-warning",
   }
 
   return (
@@ -411,7 +424,7 @@ function MonthGrid({
                     {day}
                   </span>
                   <div className="flex flex-col gap-0.5">
-                    {dayItems.slice(0, 3).map((item, i) => {
+                    {dayItems.map((item, i) => {
                       const platform = inferPlatform(item)
                       const cls =
                         platformColor[platform] ?? "bg-muted text-neutral-700"
@@ -419,21 +432,17 @@ function MonthGrid({
                         <button
                           key={i}
                           title={item.title}
+                          aria-label={item.title + ", " + STATUS_LABELS[getStatus(item)]}
                           onClick={() => onWrite(item, items.indexOf(item))}
                           className={cn(
-                            "truncate rounded px-1 py-0.5 text-[10px] font-medium leading-tight text-left hover:opacity-80 transition-opacity",
+                            "min-h-9 rounded px-1 py-1 text-xs font-medium leading-tight text-left hover:opacity-80 transition-opacity",
                             cls
                           )}
                         >
-                          {getFormat(item)}
+                          {PLATFORMS.find(p => p.id === platform)?.label} · {getFormat(item)}
                         </button>
                       )
                     })}
-                    {dayItems.length > 3 && (
-                      <span className="text-[10px] text-muted-foreground">
-                        +{dayItems.length - 3}
-                      </span>
-                    )}
                   </div>
                 </div>
               )

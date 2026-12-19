@@ -15,12 +15,11 @@ export default function AppError({
         <div className="mb-4 flex size-12 items-center justify-center rounded-xl bg-danger/10">
           <AlertTriangle className="size-6 text-danger" />
         </div>
-        <h3 className="text-sm font-medium text-foreground">
+        <h1 className="text-sm font-medium text-foreground">
           Не удалось загрузить раздел
-        </h3>
+        </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Что-то пошло не так при загрузке данных. Ваши данные не потеряны —
-          попробуйте обновить.
+          Проверьте подключение к интернету и попробуйте загрузить данные ещё раз.
         </p>
         <Button variant="outline" size="sm" onClick={reset} className="mt-6">
           <RotateCcw className="size-3.5" />

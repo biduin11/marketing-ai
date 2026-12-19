@@ -1,12 +1,7 @@
 "use client"
 
 import { Info } from "lucide-react"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+import { Popover } from "@base-ui/react/popover"
 
 interface MetricTooltipProps {
   formula: string
@@ -15,19 +10,23 @@ interface MetricTooltipProps {
 
 export function MetricTooltip({ formula, description }: MetricTooltipProps) {
   return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Info className="size-3 text-muted-foreground/50 hover:text-muted-foreground cursor-help" />
-        </TooltipTrigger>
-        <TooltipContent side="top" className="max-w-xs">
-          {description && (
-            <p className="mb-1 text-xs text-muted-foreground">{description}</p>
-          )}
-          <p className="font-mono text-xs">{formula}</p>
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <Popover.Root>
+      <Popover.Trigger
+        aria-label={description ?? formula}
+        className="grid size-8 shrink-0 place-items-center rounded text-muted-foreground hover:bg-muted"
+        openOnHover
+      >
+        <Info className="size-4" />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner side="top" sideOffset={6} className="z-50">
+          <Popover.Popup className="w-72 max-w-[calc(100vw-2rem)] rounded-lg border bg-card p-3 text-sm shadow-lg">
+            <Popover.Title className="font-semibold">{description ?? "Расчёт показателя"}</Popover.Title>
+            <Popover.Description className="mt-1 text-muted-foreground">{formula}</Popover.Description>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
   )
 }
 
@@ -37,11 +36,11 @@ export const METRIC_FORMULAS = {
     description: "Возврат на инвестиции в маркетинг",
   },
   romi: {
-    formula: "ROMI = Выручка / Расходы × 100%",
+    formula: "ROMI = (Валовая прибыль до рекламы − Расходы) / Расходы × 100%",
     description: "Возврат на маркетинговые инвестиции",
   },
   cac: {
-    formula: "CAC = Расходы / Количество лидов",
+    formula: "CAC = Расходы / Количество новых клиентов",
     description: "Стоимость привлечения одного клиента",
   },
   ctr: {

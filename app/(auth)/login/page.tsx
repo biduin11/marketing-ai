@@ -6,6 +6,7 @@ import Link from "next/link"
 import { signIn } from "next-auth/react"
 import { Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { PasswordInput } from "@/components/password-input"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { loginSchema } from "@/lib/validations/auth"
@@ -24,6 +25,7 @@ export default function LoginPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (loading) return
     setError(null)
     setFieldErrors({})
 
@@ -32,6 +34,7 @@ export default function LoginPage() {
       setFieldErrors(
         parsed.error.flatten().fieldErrors as FormErrors
       )
+      document.getElementById(Object.keys(parsed.error.flatten().fieldErrors)[0])?.focus()
       return
     }
 
@@ -44,7 +47,7 @@ export default function LoginPage() {
       })
 
       if (result?.error) {
-        setError("Неверный email или пароль")
+        setError("Проверьте адрес почты и пароль.")
       } else {
         router.replace("/")
         router.refresh()
@@ -58,19 +61,14 @@ export default function LoginPage() {
 
   return (
     <>
-      <div className="mb-6 text-center">
-        <h2 className="text-base font-semibold text-foreground">Вход</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Войдите в свой аккаунт
-        </p>
-      </div>
+      <h1 className="mb-6 text-2xl font-semibold">Войти в аккаунт</h1>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form noValidate onSubmit={handleSubmit} aria-busy={loading} className="space-y-4">
         {/* Email */}
         <div className="space-y-1.5">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">Электронная почта</Label>
           <Input
-            id="email"
+            id="email" required maxLength={254}
             type="email"
             placeholder="you@example.com"
             autoComplete="email"
@@ -79,49 +77,49 @@ export default function LoginPage() {
               setForm((f) => ({ ...f, email: e.target.value }))
             }
             aria-invalid={!!fieldErrors.email}
+            aria-describedby={fieldErrors.email ? "email-error" : undefined}
             disabled={loading}
           />
           {fieldErrors.email?.[0] && (
-            <p className="text-xs text-danger">{fieldErrors.email[0]}</p>
+            <p role="alert" id="email-error" className="text-sm text-danger">{fieldErrors.email[0]}</p>
           )}
         </div>
 
         {/* Password */}
         <div className="space-y-1.5">
           <Label htmlFor="password">Пароль</Label>
-          <Input
-            id="password"
-            type="password"
-            placeholder="••••••••"
+          <PasswordInput
+            id="password" required maxLength={1024}
             autoComplete="current-password"
             value={form.password}
             onChange={(e) =>
               setForm((f) => ({ ...f, password: e.target.value }))
             }
             aria-invalid={!!fieldErrors.password}
+            aria-describedby={fieldErrors.password ? "password-error" : undefined}
             disabled={loading}
           />
           {fieldErrors.password?.[0] && (
-            <p className="text-xs text-danger">{fieldErrors.password[0]}</p>
+            <p role="alert" id="password-error" className="text-sm text-danger">{fieldErrors.password[0]}</p>
           )}
         </div>
 
         {/* Global error */}
         {error && (
-          <p className="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">
+          <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">
             {error}
           </p>
         )}
 
-        <Button type="submit" className="w-full" disabled={loading}>
+        <Button type="submit" className="mt-2 min-h-11 w-full" disabled={loading}>
           {loading && <Loader2 className="size-3.5 animate-spin" />}
           Войти
         </Button>
       </form>
 
-      <p className="mt-5 text-center text-xs text-muted-foreground">
+      <p className="mt-6 text-center text-sm text-muted-foreground">
         Нет аккаунта?{" "}
-        <Link href="/register" className="font-medium text-foreground hover:underline">
+        <Link href="/register" className="inline-block py-2 font-semibold text-foreground underline underline-offset-4">
           Зарегистрироваться
         </Link>
       </p>

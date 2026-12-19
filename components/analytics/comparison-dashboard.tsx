@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react"
 import type { Metric } from "@prisma/client"
-import { Loader2, Sparkles } from "lucide-react"
+import { Loader2, ChartNoAxesCombined } from "lucide-react"
 import {
   computeSummary,
   computeChannelBreakdown,
@@ -20,10 +20,10 @@ interface ComparisonDashboardProps {
 }
 
 const PERIODS: { value: ComparisonPeriod; label: string; comparisonLabel: string }[] = [
-  { value: "month", label: "Месяц", comparisonLabel: "Этот месяц vs прошлый месяц" },
-  { value: "week", label: "Неделя", comparisonLabel: "Эта неделя vs прошлая неделя" },
-  { value: "quarter", label: "Квартал", comparisonLabel: "Этот квартал vs прошлый квартал" },
-  { value: "year", label: "Год", comparisonLabel: "Этот год vs прошлый год" },
+  { value: "month", label: "Месяц", comparisonLabel: "Текущий и прошлый месяц" },
+  { value: "week", label: "Неделя", comparisonLabel: "Текущая и прошлая неделя" },
+  { value: "quarter", label: "Квартал", comparisonLabel: "Текущий и прошлый квартал" },
+  { value: "year", label: "Год", comparisonLabel: "Текущий и прошлый год" },
 ]
 
 interface MetricDef {
@@ -126,16 +126,17 @@ export function ComparisonDashboard({ projectId, metrics }: ComparisonDashboardP
   return (
     <div className="space-y-5">
       {/* Переключатель периода */}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {PERIODS.map((p) => (
           <button
+            aria-pressed={period === p.value}
             key={p.value}
             onClick={() => handlePeriodChange(p.value)}
             className={cn(
-              "text-sm px-4 py-2 rounded-lg border transition-all",
+              "min-h-11 text-sm px-3 py-2 rounded-lg border transition-all",
               period === p.value
-                ? "bg-[#111] text-white border-[#111]"
-                : "border-[#eaeaea] text-[#6b7280] hover:bg-[#fafafa]"
+                ? "bg-primary text-primary-foreground border-primary"
+                : "border-border text-muted-foreground hover:bg-muted"
             )}
           >
             {p.label}
@@ -143,12 +144,12 @@ export function ComparisonDashboard({ projectId, metrics }: ComparisonDashboardP
         ))}
       </div>
 
-      <p className="text-xs text-[#6b7280]">
-        {periodMeta.comparisonLabel} · сравнение с предыдущим периодом
+      <p className="text-xs text-muted-foreground">
+        {periodMeta.comparisonLabel}
       </p>
 
       {!hasPreviousData && (
-        <p className="text-sm text-[#6b7280]">Нет данных за предыдущий период</p>
+        <p className="text-sm text-muted-foreground">Нет данных за предыдущий период</p>
       )}
 
       {/* Сетка метрик с дельтой */}
@@ -160,23 +161,23 @@ export function ComparisonDashboard({ projectId, metrics }: ComparisonDashboardP
           const isPositive = delta != null && (m.invertDelta ? delta < 0 : delta > 0)
 
           return (
-            <div key={m.key} className="rounded-2xl border border-[#eaeaea] bg-white p-4">
-              <p className="mb-1 text-xs text-[#6b7280]">{m.label}</p>
+            <div key={m.key} className="rounded-2xl border border-border bg-card p-4">
+              <p className="mb-1 text-xs text-muted-foreground">{m.label}</p>
 
-              <p className="text-xl font-bold tabular-nums text-[#111]">
+              <p className="text-xl font-bold tabular-nums text-foreground">
                 {current.length && curr != null ? `${curr.toLocaleString("ru-RU", { maximumFractionDigits: 1 })}${m.suffix}` : "—"}
               </p>
 
               {delta != null && (
-                <div className={cn("mt-1 flex items-center gap-1", isPositive ? "text-green-600" : "text-red-500")}>
+                <div className={cn("mt-1 flex items-center gap-1", isPositive ? "text-success" : "text-danger")}>
                   <span className="text-sm">{isPositive ? "↑" : "↓"}</span>
                   <span className="text-xs font-medium">{Math.abs(delta).toFixed(1)}%</span>
-                  <span className="text-xs text-[#6b7280]">vs прошлый период</span>
+                  <span className="text-xs text-muted-foreground">к прошлому периоду</span>
                 </div>
               )}
 
               {previous.length > 0 && prev != null && (
-                <p className="mt-1 text-xs text-[#6b7280]">
+                <p className="mt-1 text-xs text-muted-foreground">
                   Было: {prev.toLocaleString("ru-RU")}
                   {m.suffix}
                 </p>
@@ -187,8 +188,8 @@ export function ComparisonDashboard({ projectId, metrics }: ComparisonDashboardP
       </div>
 
       {/* Сравнение по каналам */}
-      <div className="rounded-2xl border border-[#eaeaea] bg-white p-6">
-        <h3 className="mb-4 text-base font-semibold text-[#111]">Сравнение по каналам</h3>
+      <div className="rounded-2xl border border-border bg-card p-6">
+        <h2 className="mb-4 text-base font-semibold text-foreground">Сравнение по каналам</h2>
 
         <div className="space-y-4">
           {channelComparison.map((ch) => {
@@ -198,30 +199,30 @@ export function ComparisonDashboard({ projectId, metrics }: ComparisonDashboardP
             return (
               <div key={ch.channel}>
                 <div className="mb-1 flex items-center justify-between">
-                  <span className="text-sm text-[#111]">{ch.channel}</span>
+                  <span className="text-sm text-foreground">{ch.channel}</span>
                   <div className="flex items-center gap-3">
-                    <span className={cn("text-xs font-medium", isPositive ? "text-green-600" : "text-red-500")}>
+                    <span className={cn("text-xs font-medium", isPositive ? "text-success" : "text-danger")}>
                       {delta == null ? "—" : `${isPositive ? "↑" : "↓"} ${Math.abs(delta).toFixed(0)}%`}
                     </span>
-                    <span className="text-sm font-semibold text-[#111]">ROMI {ch.currRoi == null ? "—" : `${ch.currRoi.toFixed(1)}%`}</span>
+                    <span className="text-sm font-semibold text-foreground">ROMI {ch.currRoi == null ? "—" : `${ch.currRoi.toFixed(1)}%`}</span>
                   </div>
                 </div>
 
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="w-16 shrink-0 text-xs text-[#6b7280]">Сейчас</span>
-                    <div className="h-2 flex-1 rounded-full bg-[#eaeaea]">
+                    <span className="w-16 shrink-0 text-xs text-muted-foreground">Сейчас</span>
+                    <div className="h-2 flex-1 rounded-full bg-muted">
                       <div
-                        className="h-2 rounded-full bg-[#111]"
+                        className="h-2 rounded-full bg-primary"
                         style={{ width: `${Math.max(0, Math.min(((ch.currRoi ?? 0) / maxRoi) * 100, 100))}%` }}
                       />
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="w-16 shrink-0 text-xs text-[#6b7280]">Прошлый</span>
-                    <div className="h-2 flex-1 rounded-full bg-[#eaeaea]">
+                    <span className="w-16 shrink-0 text-xs text-muted-foreground">Прошлый</span>
+                    <div className="h-2 flex-1 rounded-full bg-muted">
                       <div
-                        className="h-2 rounded-full bg-[#6b7280]"
+                        className="h-2 rounded-full bg-muted-foreground"
                         style={{ width: `${Math.max(0, Math.min(((ch.prevRoi ?? 0) / maxRoi) * 100, 100))}%` }}
                       />
                     </div>
@@ -233,29 +234,29 @@ export function ComparisonDashboard({ projectId, metrics }: ComparisonDashboardP
         </div>
 
         {channelComparison.length === 0 && (
-          <p className="py-4 text-center text-sm text-[#6b7280]">Нет данных для сравнения</p>
+          <p className="py-4 text-center text-sm text-muted-foreground">Нет данных для сравнения</p>
         )}
       </div>
 
       {/* AI-комментарий */}
-      <div className="rounded-2xl border border-[#eaeaea] bg-white p-6">
+      <div className="rounded-2xl border border-border bg-card p-6">
         <div className="mb-3 flex items-center gap-2">
-          <span>✨</span>
-          <h3 className="text-sm font-semibold text-[#111]">AI-комментарий</h3>
+
+          <h2 className="text-sm font-semibold text-foreground">AI-комментарий</h2>
         </div>
 
         {aiComment ? (
-          <p className="text-sm leading-relaxed text-[#111]">{aiComment}</p>
+          <p className="text-sm leading-relaxed text-foreground">{aiComment}</p>
         ) : (
           <div>
-            <p className="mb-3 text-sm text-[#6b7280]">
+            <p className="mb-3 text-sm text-muted-foreground">
               AI проанализирует изменения и объяснит причины
             </p>
-            {aiError && <p className="mb-3 text-sm text-red-500">{aiError}</p>}
+            {aiError && <p className="mb-3 text-sm text-danger">{aiError}</p>}
             <button
               onClick={generateComment}
               disabled={isPending || !hasPreviousData || !current.length}
-              className="flex items-center gap-2 rounded-lg border border-[#eaeaea] px-4 py-2 text-sm hover:bg-[#fafafa] disabled:opacity-50"
+              className="flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm hover:bg-muted disabled:opacity-50"
             >
               {isPending ? (
                 <>
@@ -263,7 +264,7 @@ export function ComparisonDashboard({ projectId, metrics }: ComparisonDashboardP
                 </>
               ) : (
                 <>
-                  <Sparkles size={14} /> Объяснить изменения
+                  <ChartNoAxesCombined size={14} /> Объяснить изменения
                 </>
               )}
             </button>

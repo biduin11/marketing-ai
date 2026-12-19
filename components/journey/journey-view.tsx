@@ -1,17 +1,15 @@
 "use client"
 
 import type { ReactNode } from "react"
+import { downloadFile } from "@/lib/analytics-display"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import {
-  Sparkles,
   RefreshCw,
   Loader2,
   Route,
   Download,
-  Calendar,
-  ChevronDown,
   Map,
   Phone,
   AlertTriangle,
@@ -50,14 +48,6 @@ function getEmotionScore(stage: Cjm["stages"][0]): number {
   return stage.emotion === "positive" ? 4 : stage.emotion === "neutral" ? 2.5 : 1.5
 }
 
-function getEmotionEmoji(score: number): string {
-  if (score >= 4.5) return "😄"
-  if (score >= 3.5) return "😊"
-  if (score >= 2.5) return "😐"
-  if (score >= 1.5) return "😕"
-  return "😞"
-}
-
 function getEmotionLabel(stage: Cjm["stages"][0]): string {
   if (stage.emotionLabel) return stage.emotionLabel
   const score = getEmotionScore(stage)
@@ -71,7 +61,6 @@ function getEmotionLabel(stage: Cjm["stages"][0]): string {
 interface EmotionChartPoint {
   label: string
   score: number
-  emoji: string
 }
 
 interface RechartsDotProps {
@@ -90,7 +79,6 @@ function EmotionChart({
   const data: EmotionChartPoint[] = stages.map((s) => ({
     label: getEmotionLabel(s),
     score: getEmotionScore(s),
-    emoji: getEmotionEmoji(getEmotionScore(s)),
   }))
 
   return (
@@ -113,7 +101,7 @@ function EmotionChart({
           dot={(props: RechartsDotProps) => {
             const cx = props.cx ?? 0
             const cy = props.cy ?? 0
-            const emoji = props.payload?.emoji ?? "😐"
+            const value = props.payload?.score
             return (
               <text
                 key={`dot-${cx}-${cy}`}
@@ -121,9 +109,9 @@ function EmotionChart({
                 y={cy - 6}
                 textAnchor="middle"
                 dominantBaseline="auto"
-                fontSize={16}
+                fontSize={12} fill="var(--foreground)"
               >
-                {emoji}
+                {value}
               </text>
             )
           }}
@@ -199,19 +187,18 @@ export function JourneyView({
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-heading text-h2 text-foreground">
+        <h2 className="font-heading text-h2 text-foreground">
           Карта пути клиента (CJM)
-        </h1>
+        </h2>
         <div className="flex flex-wrap items-center gap-3">
-          <button className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-foreground hover:bg-muted">
-            <Download size={15} />
-            Экспорт
-          </button>
-          <button className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground">
-            <Calendar size={15} />
-            {fmtDate(cjmCreatedAt)}
-            <ChevronDown size={14} />
-          </button>
+          {cjmCreatedAt && <span className="text-sm text-muted-foreground">Карта от {fmtDate(cjmCreatedAt)}</span>}
+          {cjm && (
+            <Button variant="outline" size="sm" onClick={() =>
+              downloadFile("journey.json", JSON.stringify(cjm, null, 2), "application/json")
+            }>
+              <Download size={15} /> Скачать JSON
+            </Button>
+          )}
           {cjm ? (
             <Button
               variant="outline"
@@ -224,27 +211,27 @@ export function JourneyView({
               ) : (
                 <RefreshCw className="size-3.5" />
               )}
-              Регенерировать
+              Обновить
             </Button>
           ) : (
             <Button size="sm" onClick={() => generate(false)} disabled={loading}>
               {loading ? (
                 <Loader2 className="size-3.5 animate-spin" />
               ) : (
-                <Sparkles className="size-3.5" />
+                <Map className="size-3.5" />
               )}
-              Сгенерировать
+              Построить карту
             </Button>
           )}
         </div>
       </div>
 
       {!cjm ? (
-        <div className="flex h-[50vh] items-center justify-center">
+        <div className="flex items-center justify-center">
           <EmptyState
             icon={Route}
             title="CJM не создан"
-            description="Нажмите «Сгенерировать», чтобы AI построил путь клиента с этапами, touchpoints и рисками потери."
+            description="На карте будут видны точки контакта с клиентом и этапы, где он может отказаться от покупки."
           />
         </div>
       ) : (
@@ -673,7 +660,7 @@ export function JourneyView({
                       <span className={`text-xs ${riskColor}`}>{riskLabel}</span>
                     </div>
                     <div className="mt-3 flex items-center gap-3">
-                      <span className="text-2xl">{getEmotionEmoji(score)}</span>
+                      <span className="tabular-nums">{score} из 5</span>
                       <p className="text-sm text-muted-foreground">
                         {getEmotionLabel(s)}
                       </p>
