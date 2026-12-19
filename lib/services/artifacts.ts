@@ -11,7 +11,7 @@ export async function getLatestArtifact(
     where: { projectId, type },
     orderBy: { version: "desc" },
   })
-  return artifact && type === "DIRECTOR_DAILY"
+  return artifact && (type === "DIRECTOR_DAILY" || type === "CONTENT_PLAN")
     ? { ...artifact, payload: restoreRussianJson(artifact.payload) }
     : artifact
 }

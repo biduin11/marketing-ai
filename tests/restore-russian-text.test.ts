@@ -1,5 +1,9 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { restoreRussianJson, restoreRussianText } from "../lib/ai/restore-russian-text"
+import { getLatestArtifact } from "../lib/services/artifacts"
+
+const findFirst = vi.hoisted(() => vi.fn())
+vi.mock("@/lib/prisma", () => ({ prisma: { aiArtifact: { findFirst } } }))
 
 function misreadAsLatin1(text: string) {
   return Buffer.from(text, "utf8").toString("latin1")
@@ -20,5 +24,14 @@ describe("restoring Russian provider output", () => {
 
   it("recovers Cyrillic even when it contains no Latin-1 control characters", () => {
     expect(restoreRussianText(misreadAsLatin1("да"))).toBe("да")
+  })
+
+  it("restores the title of a stored calendar item on the dashboard read path", async () => {
+    const title = "Как вы заметили недостающую позицию до поставки?"
+    findFirst.mockResolvedValueOnce({ payload: { calendar: [{ day: 19, title: misreadAsLatin1(title) }] } })
+
+    await expect(getLatestArtifact("project", "CONTENT_PLAN")).resolves.toMatchObject({
+      payload: { calendar: [{ day: 19, title }] },
+    })
   })
 })
