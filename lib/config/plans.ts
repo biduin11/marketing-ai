@@ -10,13 +10,13 @@ export interface PlanLimits {
 export const PLAN_LIMITS: Record<PlanName, PlanLimits> = {
   FREE: {
     maxProjects: 1,
-    maxGenerationsPerMonth: 5,
+    maxGenerationsPerMonth: 15,
     webSearch: false,
     price: 0,
   },
   PRO: {
     maxProjects: 10,
-    maxGenerationsPerMonth: 30,
+    maxGenerationsPerMonth: 100,
     webSearch: true,
     price: 1799,
   },
