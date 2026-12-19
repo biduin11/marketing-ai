@@ -49,6 +49,8 @@ export async function generatePlatformUtp(
   const card = toCard(project)
 
   const { data, model } = await routeAI({
+    userId: project.userId,
+    projectId: project.id,
     task: "PLATFORM_UTP",
     plan,
     system: platformUtpSystem,

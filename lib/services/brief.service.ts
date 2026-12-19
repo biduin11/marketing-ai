@@ -37,6 +37,8 @@ export async function generateBriefContent(
   const system = skillsPrompt ? `${briefsSystem}\n\n---\n\n${skillsPrompt}` : briefsSystem
 
   const { data, model } = await routeAI({
+    userId: project.userId,
+    projectId: project.id,
     task: "BRIEFS",
     plan,
     system,

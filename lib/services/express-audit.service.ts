@@ -34,6 +34,8 @@ export async function generateExpressAudit(
   const system = skillsPrompt ? `${expressAuditSystem}\n\n---\n\n${skillsPrompt}` : expressAuditSystem
 
   const { data, model } = await routeAI({
+    userId: project.userId,
+    projectId: project.id,
     task: "EXPRESS_AUDIT",
     plan,
     system,

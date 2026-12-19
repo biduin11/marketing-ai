@@ -1,9 +1,11 @@
 "use server"
 
 import { z } from "zod"
+import { randomBytes } from "node:crypto"
 import { revalidatePath } from "next/cache"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
+import { computeSummary } from "@/lib/services/analytics.service"
 import { companyAnalysisSchema } from "@/lib/ai/schemas/companyAnalysis"
 import { strategySchema } from "@/lib/ai/schemas/strategy"
 
@@ -88,6 +90,7 @@ export async function createClientAccess(
   const access = await prisma.clientAccess.create({
     data: {
       projectId: project.id,
+      token: randomBytes(32).toString("base64url"),
       clientName: clientName?.trim() || null,
       clientEmail: clientEmail?.trim() || null,
       expiresAt,
@@ -133,7 +136,7 @@ export type ClientDashboardData = {
     kpi: { name: string; target: string }[]
   } | null
   metrics: {
-    roi: number | null
+    romi: number | null
     cac: number | null
     leads: number | null
     revenue: number | null
@@ -143,17 +146,14 @@ export type ClientDashboardData = {
 
 /** Public lookup — no auth. Validates token liveness and records the visit. */
 export async function getProjectByToken(token: string): Promise<ClientDashboardData | null> {
+  if (typeof token !== "string" || !/^[A-Za-z0-9_-]{20,128}$/.test(token)) return null
+  const now = new Date()
   const access = await prisma.clientAccess.findUnique({
     where: { token },
     include: { project: true },
   })
   if (!access || !access.isActive) return null
-  if (access.expiresAt && access.expiresAt < new Date()) return null
-
-  await prisma.clientAccess.update({
-    where: { id: access.id },
-    data: { lastVisitAt: new Date() },
-  })
+  if (access.expiresAt && access.expiresAt <= now) return null
 
   const { project } = access
 
@@ -172,7 +172,7 @@ export async function getProjectByToken(token: string): Promise<ClientDashboardD
     prisma.metric.findMany({
       where: {
         projectId: project.id,
-        date: { gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1) },
+        date: { gte: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)), lte: now },
       },
     }),
   ])
@@ -203,18 +203,22 @@ export async function getProjectByToken(token: string): Promise<ClientDashboardD
 
   let metrics: ClientDashboardData["metrics"] = null
   if (monthMetrics.length > 0) {
-    const spend = monthMetrics.reduce((sum, m) => sum + m.spend, 0)
-    const revenue = monthMetrics.reduce((sum, m) => sum + m.revenue, 0)
-    const leads = monthMetrics.reduce((sum, m) => sum + m.leads, 0)
+    const summary = computeSummary(monthMetrics)
     metrics = {
-      roi: spend > 0 ? Math.round(((revenue - spend) / spend) * 100) : null,
-      cac: leads > 0 ? Math.round(spend / leads) : null,
-      leads,
-      revenue: Math.round(revenue),
+      romi: summary.finance.romi == null ? null : Math.round(summary.finance.romi),
+      cac: summary.finance.cac == null ? null : Math.round(summary.finance.cac),
+      leads: summary.totalLeads,
+      revenue: Math.round(summary.totalRevenue),
     }
   }
 
-  const updatedAt = [companyArtifact?.createdAt, strategyArtifact?.createdAt, project.updatedAt]
+  const visit = await prisma.clientAccess.updateMany({
+    where: { id: access.id, isActive: true, OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
+    data: { lastVisitAt: new Date() },
+  })
+  if (visit.count !== 1) return null
+
+  const updatedAt = [companyArtifact?.createdAt, strategyArtifact?.createdAt, project.updatedAt, ...monthMetrics.map(m => m.updatedAt)]
     .filter((d): d is Date => d != null)
     .sort((a, b) => b.getTime() - a.getTime())[0]
 

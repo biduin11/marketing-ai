@@ -6,6 +6,11 @@ export interface MetricSummary {
   totalLeads: number
   totalClicks: number
   totalImpressions: number
+  totalSales: number | null
+  totalVisits: number | null
+  totalNewCustomers: number | null
+  totalGrossProfit: number | null
+  finance: FinancialMetrics
   roi: number
   romi: number
   cac: number
@@ -28,10 +33,13 @@ export interface ChannelMetrics {
   cpc: number
   cpm: number
   ctr: number
-  sales: number
+  sales: number | null
+  visits: number | null
+  finance: FinancialMetrics
 }
 
 export interface TimeSeriesPoint {
+  sales: number | null
   date: string
   spend: number
   revenue: number
@@ -42,7 +50,7 @@ export interface TimeSeriesPoint {
 
 export interface FunnelStep {
   label: string
-  value: number
+  value: number | null
   rate?: string
   isCurrency?: boolean
 }
@@ -55,7 +63,41 @@ function calcRoi(spend: number, revenue: number): number {
   return spend === 0 ? 0 : ((revenue - spend) / spend) * 100
 }
 
+// A total is known only if every contributing row supplies the fact.
+export function sumKnown(values: (number | null | undefined)[]): number | null {
+  if (!values.length || values.some(v => v == null)) return null
+  return values.reduce<number>((sum, v) => sum + (v ?? 0), 0)
+}
+
+export interface FinancialMetrics {
+  cac: number | null
+  romi: number | null
+  roas: number | null
+  roi: null
+  ltv: null
+}
+
+/** Marketing spend is the recorded acquisition-cost proxy, not total business costs.
+ * Exclude visit-only imported rows from financial coverage; never infer profit from revenue.
+ */
+export function computeFinancialMetrics(metrics: Metric[]): FinancialMetrics {
+  const rows = metrics.filter(m => !m.channel.startsWith("Метрика: "))
+  const spend = rows.reduce((sum, m) => sum + m.spend, 0)
+  const revenue = rows.reduce((sum, m) => sum + m.revenue, 0)
+  const customers = sumKnown(rows.map(m => m.newCustomers))
+  const profit = sumKnown(rows.map(m => m.grossProfit))
+  return {
+    cac: customers != null && customers > 0 ? spend / customers : null,
+    romi: spend > 0 && profit != null ? (profit - spend) / spend * 100 : null,
+    roas: spend > 0 ? revenue / spend * 100 : null,
+    roi: null,
+    ltv: null,
+  }
+}
+
 export function computeSummary(metrics: Metric[]): MetricSummary {
+  const manual = metrics.filter(m => !m.channel.startsWith("Метрика: "))
+  const imported = metrics.filter(m => m.channel.startsWith("Метрика: "))
   const totalSpend = metrics.reduce((s, m) => s + m.spend, 0)
   const totalRevenue = metrics.reduce((s, m) => s + m.revenue, 0)
   const totalLeads = metrics.reduce((s, m) => s + m.leads, 0)
@@ -68,6 +110,12 @@ export function computeSummary(metrics: Metric[]): MetricSummary {
     totalLeads,
     totalClicks,
     totalImpressions,
+    totalSales: sumKnown(manual.map(m => m.sales)),
+    // Mixed visit sources may overlap or cover different channels. Do not combine without reconciliation.
+    totalVisits: imported.length && manual.length ? null : sumKnown(metrics.map(m => m.visits)),
+    totalNewCustomers: sumKnown(manual.map(m => m.newCustomers)),
+    totalGrossProfit: sumKnown(manual.map(m => m.grossProfit)),
+    finance: computeFinancialMetrics(metrics),
     roi: calcRoi(totalSpend, totalRevenue),
     romi: calcRoi(totalSpend, totalRevenue),
     cac: safeDiv(totalSpend, totalLeads),
@@ -106,20 +154,23 @@ export function computeChannelBreakdown(metrics: Metric[]): ChannelMetrics[] {
         cpc: safeDiv(spend, clicks),
         cpm: safeDiv(spend, impressions) * 1000,
         ctr: impressions > 0 ? safeDiv(clicks, impressions) * 100 : 0,
-        sales: Math.round(leads * 0.278),
+        sales: sumKnown(rows.map(r => r.sales)),
+        visits: sumKnown(rows.map(r => r.visits)),
+        finance: computeFinancialMetrics(rows),
       }
     })
-    .sort((a, b) => b.roi - a.roi)
+    .sort((a, b) => (b.finance.romi ?? -Infinity) - (a.finance.romi ?? -Infinity))
 }
 
 export function computeTimeSeries(metrics: Metric[]): TimeSeriesPoint[] {
-  const map = new Map<string, { spend: number; revenue: number; clicks: number; leads: number; impressions: number }>()
+  const map = new Map<string, { spend: number; revenue: number; clicks: number; leads: number; impressions: number; sales: number | null }>()
   for (const m of metrics) {
     const key = m.date instanceof Date
       ? m.date.toISOString().slice(0, 10)
       : String(m.date).slice(0, 10)
-    const existing = map.get(key) ?? { spend: 0, revenue: 0, clicks: 0, leads: 0, impressions: 0 }
+    const existing = map.get(key) ?? { spend: 0, revenue: 0, clicks: 0, leads: 0, impressions: 0, sales: 0 }
     map.set(key, {
+      sales: existing.sales == null || m.sales == null ? null : existing.sales + m.sales,
       spend: existing.spend + m.spend,
       revenue: existing.revenue + m.revenue,
       clicks: existing.clicks + m.clicks,
@@ -133,8 +184,8 @@ export function computeTimeSeries(metrics: Metric[]): TimeSeriesPoint[] {
 }
 
 export function computeFunnel(summary: MetricSummary): FunnelStep[] {
-  const visitors = Math.round(summary.totalClicks * 0.667)
-  const sales = Math.round(summary.totalLeads * 0.278)
+  const visitors = summary.totalVisits
+  const sales = summary.totalSales
   const imp = summary.totalImpressions
   return [
     { label: "Показы", value: imp },
@@ -144,25 +195,25 @@ export function computeFunnel(summary: MetricSummary): FunnelStep[] {
       rate: imp > 0 ? `${((summary.totalClicks / imp) * 100).toFixed(2)}%` : undefined,
     },
     {
-      label: "Посетители",
+      label: "Визиты",
       value: visitors,
-      rate: summary.totalClicks > 0 ? `${((visitors / summary.totalClicks) * 100).toFixed(2)}%` : undefined,
+      rate: visitors != null && summary.totalClicks > 0 ? `${((visitors / summary.totalClicks) * 100).toFixed(2)}%` : undefined,
     },
     {
       label: "Лиды",
       value: summary.totalLeads,
-      rate: visitors > 0 ? `${((summary.totalLeads / visitors) * 100).toFixed(2)}%` : undefined,
+      rate: visitors != null && visitors > 0 ? `${((summary.totalLeads / visitors) * 100).toFixed(2)}%` : undefined,
     },
     {
       label: "Продажи",
       value: sales,
-      rate: summary.totalLeads > 0 ? `${((sales / summary.totalLeads) * 100).toFixed(2)}%` : undefined,
+      rate: sales != null && summary.totalLeads > 0 ? `${((sales / summary.totalLeads) * 100).toFixed(2)}%` : undefined,
     },
     {
       label: "Выручка",
       value: summary.totalRevenue,
       isCurrency: true,
-      rate: sales > 0 ? `${Math.round(summary.totalRevenue / sales).toLocaleString("ru-RU")} ₽` : undefined,
+      rate: sales != null && sales > 0 ? `${Math.round(summary.totalRevenue / sales).toLocaleString("ru-RU")} ₽` : undefined,
     },
   ]
 }
@@ -182,11 +233,7 @@ export function computeChannelTimeSeries(metrics: Metric[]): Record<string, Time
     arr.push(m)
     byChannel.set(m.channel, arr)
   }
-  const result: Record<string, TimeSeriesPoint[]> = {}
-  for (const [channel, rows] of byChannel) {
-    result[channel] = computeTimeSeries(rows)
-  }
-  return result
+  return Object.fromEntries([...byChannel].map(([channel, rows]) => [channel, computeTimeSeries(rows)]))
 }
 
 export function computeAttribution(channels: ChannelMetrics[]): AttributionData[] {
@@ -205,10 +252,13 @@ export function computeAttribution(channels: ChannelMetrics[]): AttributionData[
 
 export function computeHealthScore(summary: MetricSummary, channels: ChannelMetrics[]): number {
   let score = 40
-  if (summary.romi > 500) score += 25
-  else if (summary.romi > 200) score += 15
-  else if (summary.romi > 0) score += 5
-  else score -= 10
+  const romi = summary.finance.romi
+  if (romi != null) {
+    if (romi > 500) score += 25
+    else if (romi > 200) score += 15
+    else if (romi > 0) score += 5
+    else if (romi < 0) score -= 10
+  }
   if (summary.cpl > 0 && summary.cpl < 500) score += 15
   else if (summary.cpl > 0 && summary.cpl < 2000) score += 7
   if (channels.length >= 4) score += 10
@@ -228,37 +278,34 @@ export interface AnomalyItem {
   severity: "critical" | "warning" | "positive"
 }
 
+// Use completed UTC calendar days, matching the stored daily metric dates.
+function anomalyWindows(metrics: Metric[], now: Date) {
+  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
+  const day = 86_400_000
+  const recentFrom = new Date(today.getTime() - 3 * day)
+  const baselineFrom = new Date(today.getTime() - 10 * day)
+  const groups = new Map<string, { r: Metric[]; b: Metric[] }>()
+  for (const m of metrics) {
+    if (m.channel.startsWith("Метрика: ")) continue
+    const d = new Date(m.date)
+    if (d < baselineFrom || d >= today || !Number.isFinite(d.getTime())) continue
+    const group = groups.get(m.channel) ?? { r: [], b: [] }
+    if (d >= recentFrom) group.r.push(m)
+    else group.b.push(m)
+    groups.set(m.channel, group)
+  }
+  const days = (rows: Metric[]) => new Set(rows.map(m => new Date(m.date).toISOString().slice(0, 10))).size
+  return [...groups.entries()].filter(([, { r, b }]) => days(r) === 3 && days(b) === 7)
+}
+
+export function anomalyCoverage(metrics: Metric[], now = new Date()): number {
+  return anomalyWindows(metrics, now).length
+}
+
 export function computeAnomalies(metrics: Metric[]): AnomalyItem[] {
-  const now = new Date()
-
-  const recentFrom = new Date(now)
-  recentFrom.setDate(now.getDate() - 3)
-  recentFrom.setHours(0, 0, 0, 0)
-
-  const baselineFrom = new Date(now)
-  baselineFrom.setDate(now.getDate() - 10)
-  baselineFrom.setHours(0, 0, 0, 0)
-
-  const recent = metrics.filter((m) => {
-    const d = m.date instanceof Date ? m.date : new Date(m.date)
-    return d >= recentFrom
-  })
-  const baseline = metrics.filter((m) => {
-    const d = m.date instanceof Date ? m.date : new Date(m.date)
-    return d >= baselineFrom && d < recentFrom
-  })
-
-  if (recent.length === 0 || baseline.length === 0) return []
-
-  const channels = [...new Set(metrics.map((m) => m.channel))]
   const anomalies: AnomalyItem[] = []
   const THRESHOLD = 25
-
-  for (const channel of channels) {
-    const r = recent.filter((m) => m.channel === channel)
-    const b = baseline.filter((m) => m.channel === channel)
-    if (r.length === 0 || b.length === 0) continue
-
+  for (const [channel, { r, b }] of anomalyWindows(metrics, new Date())) {
     const rSpend = r.reduce((s, m) => s + m.spend, 0)
     const bSpend = b.reduce((s, m) => s + m.spend, 0)
     const rLeads = r.reduce((s, m) => s + m.leads, 0)
@@ -329,10 +376,10 @@ export function filterByRange(metrics: Metric[], from: Date, to: Date): Metric[]
 }
 
 export function getPreviousRange(from: Date, to: Date): { from: Date; to: Date } {
-  const duration = to.getTime() - from.getTime()
+  const duration = Math.max(1, to.getTime() - from.getTime() + 1)
   return {
     from: new Date(from.getTime() - duration),
-    to: new Date(from.getTime()),
+    to: new Date(from.getTime() - 1),
   }
 }
 
@@ -399,20 +446,18 @@ export function getComparisonRanges(
 
 export interface ChannelComparisonItem {
   channel: string
-  currRoi: number
-  prevRoi: number
+  currRoi: number | null
+  prevRoi: number | null
 }
 
 export function computeChannelComparison(
   current: ChannelMetrics[],
   previous: ChannelMetrics[]
 ): ChannelComparisonItem[] {
-  const prevMap = new Map(previous.map((c) => [c.channel, c.roi]))
-  return current
-    .map((c) => ({
-      channel: c.channel,
-      currRoi: Math.round(c.roi),
-      prevRoi: Math.round(prevMap.get(c.channel) ?? 0),
-    }))
-    .sort((a, b) => b.currRoi - a.currRoi)
+  const prevMap = new Map(previous.map(c => [c.channel, c.finance.romi]))
+  return current.map(c => ({
+    channel: c.channel,
+    currRoi: c.finance.romi,
+    prevRoi: prevMap.get(c.channel) ?? null,
+  })).sort((a, b) => (b.currRoi ?? -Infinity) - (a.currRoi ?? -Infinity))
 }

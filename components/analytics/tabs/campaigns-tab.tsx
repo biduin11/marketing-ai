@@ -15,7 +15,8 @@ function fmt(v: number, dec = 0): string {
   return v.toLocaleString("ru-RU", { maximumFractionDigits: dec })
 }
 
-function PerfTier({ romi }: { romi: number }) {
+function PerfTier({ romi }: { romi: number | null }) {
+  if (romi == null) return <span className="text-xs text-muted-foreground">Нет данных</span>
   if (romi > 700) return <span className="rounded border border-success/20 bg-success/10 px-1.5 py-0.5 text-[10px] font-medium text-success">Отлично</span>
   if (romi > 300) return <span className="rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium text-foreground">Хорошо</span>
   if (romi > 0) return <span className="rounded border border-warning/20 bg-warning/10 px-1.5 py-0.5 text-[10px] font-medium text-warning">Средне</span>
@@ -34,8 +35,8 @@ export function CampaignsTab({ channels, summary }: CampaignsTabProps) {
   const totalSpend = channels.reduce((s, c) => s + c.spend, 0)
 
   const chartData = [...channels]
-    .sort((a, b) => b.romi - a.romi)
-    .map((c) => ({ name: c.channel.length > 12 ? c.channel.slice(0, 12) + "…" : c.channel, romi: Math.round(c.romi), spend: Math.round(c.spend) }))
+    .sort((a, b) => (b.finance.romi ?? -Infinity) - (a.finance.romi ?? -Infinity))
+    .map((c) => ({ name: c.channel.length > 12 ? c.channel.slice(0, 12) + "…" : c.channel, romi: c.finance.romi == null ? null : Math.round(c.finance.romi), spend: Math.round(c.spend) }))
 
   return (
     <div className="space-y-5">
@@ -51,7 +52,7 @@ export function CampaignsTab({ channels, summary }: CampaignsTabProps) {
         </div>
         <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
           <p className="text-xs text-muted-foreground">Средний ROMI</p>
-          <p className="mt-1 font-heading text-h1 text-foreground">{fmt(summary.romi)}%</p>
+          <p className="mt-1 font-heading text-h1 text-foreground">{summary.finance.romi == null ? "—" : `${fmt(summary.finance.romi)}%`}</p>
         </div>
         <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
           <p className="text-xs text-muted-foreground">Выручка</p>
@@ -88,7 +89,7 @@ export function CampaignsTab({ channels, summary }: CampaignsTabProps) {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {[...channels].sort((a, b) => b.romi - a.romi).map((c) => {
+              {[...channels].sort((a, b) => (b.finance.romi ?? -Infinity) - (a.finance.romi ?? -Infinity)).map((c) => {
                 const budgetShare = totalSpend > 0 ? ((c.spend / totalSpend) * 100).toFixed(1) : "0"
                 return (
                   <tr key={c.channel} className="hover:bg-muted/60">
@@ -100,10 +101,10 @@ export function CampaignsTab({ channels, summary }: CampaignsTabProps) {
                     <td className="px-4 py-3 text-xs text-muted-foreground">{fmt(c.revenue)} ₽</td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">{fmt(c.leads)}</td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">{c.cpl > 0 ? `${fmt(c.cpl)} ₽` : "—"}</td>
-                    <td className="px-4 py-3 text-xs font-semibold" style={{ color: c.romi > 200 ? "#16a34a" : c.romi > 0 ? "#d97706" : "#dc2626" }}>
-                      {fmt(c.romi)}%
+                    <td className="px-4 py-3 text-xs font-semibold" style={{ color: (c.finance.romi ?? -Infinity) > 200 ? "#16a34a" : (c.finance.romi ?? -Infinity) > 0 ? "#d97706" : "#dc2626" }}>
+                      {c.finance.romi == null ? "—" : `${fmt(c.finance.romi)}%`}
                     </td>
-                    <td className="px-4 py-3"><PerfTier romi={c.romi} /></td>
+                    <td className="px-4 py-3"><PerfTier romi={c.finance.romi} /></td>
                   </tr>
                 )
               })}

@@ -1,0 +1,101 @@
+name: Stabilization checks
+on:
+  push:
+    branches: [master, marketing-os-stabilization, codex/stabilization-release]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+      SKIP_ENV_VALIDATION: "1"
+      DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
+      AUTH_SECRET: ci-placeholder-not-a-production-secret
+      ANTHROPIC_API_KEY: ci-placeholder
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Prisma schema
+        run: npx prisma validate
+      - name: Lint
+        run: npm run lint
+        if: ${{ !cancelled() }}
+      - name: TypeScript
+        run: npx tsc --noEmit
+        if: ${{ !cancelled() }}
+      - name: Unit tests
+        run: npm test
+        if: ${{ !cancelled() }}
+      - name: Production build (no deployment)
+        run: npm run build
+        if: ${{ !cancelled() }}
+  database-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: marketing_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d marketing_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      CI: "true"
+      DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/marketing_ci
+      STAGING_DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/marketing_ci
+      RUN_STAGING_INTEGRATION: "1"
+      RUN_EPHEMERAL_INTEGRATION: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Initialize disposable PostgreSQL schema
+        run: |
+          test "$DATABASE_URL" = "postgresql://ci:ci@127.0.0.1:5432/marketing_ci"
+          node --input-type=module -e '
+            import { Client } from "pg";
+            const db = new Client({ connectionString: process.env.DATABASE_URL });
+            await db.connect();
+            try { await db.query("CREATE EXTENSION IF NOT EXISTS vector"); }
+            finally { await db.end(); }
+          '
+          npx prisma db push --url "$DATABASE_URL"
+          node --input-type=module -e '
+            import { Client } from "pg";
+            import { readFileSync } from "node:fs";
+            const db = new Client({ connectionString: process.env.DATABASE_URL });
+            await db.connect();
+            try {
+              for (const name of ["marketing_os_metric_facts", "marketing_os_ai_usage", "marketing_os_ai_usage_cutover", "marketing_os_auth_rate_limit"]) {
+                await db.query(readFileSync("prisma/migrations/" + name + ".sql", "utf8"));
+              }
+            } finally { await db.end(); }
+          '
+      - name: Database integration tests
+        run: npx vitest run --config vitest.integration.config.ts
+      - name: Business research database tests
+        env:
+          BUSINESS_RESEARCH_TEST_DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/marketing_ci
+        run: npx vitest run tests/business-research-db.test.ts

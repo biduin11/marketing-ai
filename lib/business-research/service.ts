@@ -133,7 +133,7 @@ export async function generateProfile(
     task: "BUSINESS_RESEARCH",
     plan,
     maxTokens: 7000,
-    anthropicTimeoutMs: 50_000,
+    timeoutMs: 50_000,
     schema: generatedSchema,
     system: [
       "Ты заполняешь маркетинговую анкету. Верни все ключи схемы. Пиши по-русски.",

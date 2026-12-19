@@ -132,10 +132,10 @@ const CARDS: CardDef[] = [
     label: "Продажи",
     key: "sales",
     format: (v) => v.toLocaleString("ru-RU"),
-    sparkKey: "leads",
+    sparkKey: "sales",
     color: "var(--color-muted-foreground)",
-    formula: "Продажи ≈ Лиды × CR (конверсия ~27.8%)",
-    formulaDesc: "Расчётное количество закрытых сделок",
+    formula: "Σ sales",
+    formulaDesc: "Фактические продажи; при неполных данных показатель недоступен",
   },
   {
     label: "Выручка",
@@ -152,15 +152,17 @@ const CARDS: CardDef[] = [
     format: (v) => `${v.toFixed(0)}%`,
     sparkKey: "revenue",
     color: "var(--color-muted-foreground)",
-    formula: "ROMI = Выручка / Расходы × 100%",
+    formula: "ROMI = (Валовая прибыль до рекламы − маркетинговые расходы) / маркетинговые расходы × 100%",
     formulaDesc: "Возврат на маркетинговые инвестиции",
   },
 ]
 
-function getValue(summary: MetricSummary, key: CardKey): number {
+function getValue(summary: MetricSummary, key: CardKey): number | null {
   switch (key) {
+    case "romi":
+      return summary.finance.romi
     case "sales":
-      return Math.round(summary.totalLeads * 0.278)
+      return summary.totalSales
     case "ctr":
       return summary.totalImpressions > 0
         ? (summary.totalClicks / summary.totalImpressions) * 100
@@ -179,9 +181,10 @@ export function AnalyticsCards({
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
       {CARDS.map((card) => {
         const value = getValue(summary, card.key)
-        const sparkValues = timeSeries.map((p) => p[card.sparkKey] as number)
+        const points = timeSeries.map((p) => p[card.sparkKey])
+        const sparkValues = card.key !== "romi" && points.every((p): p is number => typeof p === "number") ? points : []
         const delta = deltas[card.key]
-        const compLabel = "vs пред. период"
+        const compLabel = delta == null ? "Нет сопоставимых данных" : "vs пред. период"
         return (
           <div
             key={card.key}
@@ -196,7 +199,7 @@ export function AnalyticsCards({
               )}
             </div>
             <p className="text-base font-semibold leading-tight text-foreground">
-              {card.format(value)}
+              {value == null ? "—" : card.format(value)}
             </p>
             <div className="mt-1 flex items-center gap-1">
               <DeltaBadge delta={delta} />

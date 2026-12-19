@@ -68,7 +68,8 @@ export default async function HomePage() {
   const now = new Date()
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
   const prevMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1)
-  const prevMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0)
+  const prevMonthLastDay = new Date(now.getFullYear(), now.getMonth(), 0).getDate()
+  const prevMonthEnd = new Date(now.getFullYear(), now.getMonth() - 1, Math.min(now.getDate(), prevMonthLastDay), 23, 59, 59, 999)
 
   const [project, metrics, directorArtifact, tasks, reports, strategyArtifact, contentArtifact, companyArtifact, audienceArtifact, offerArtifact] =
     await Promise.all([
@@ -128,7 +129,7 @@ export default async function HomePage() {
   const prevSummary = prevMetrics.length > 0 ? computeSummary(prevMetrics) : null
   const channels =
     monthlyMetrics.length > 0
-      ? computeChannelBreakdown(monthlyMetrics).sort((a, b) => b.roi - a.roi)
+      ? computeChannelBreakdown(monthlyMetrics).sort((a, b) => (b.finance.romi ?? -Infinity) - (a.finance.romi ?? -Infinity))
       : []
 
   const parseResult = directorArtifact

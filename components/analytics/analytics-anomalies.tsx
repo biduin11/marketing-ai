@@ -27,7 +27,7 @@ function fmtValue(v: number, metric: AnomalyItem["metric"]): string {
   return `${v.toFixed(0)} ₽`
 }
 
-export function AnalyticsAnomalies({ anomalies }: { anomalies: AnomalyItem[] }) {
+export function AnalyticsAnomalies({ anomalies, coverage }: { anomalies: AnomalyItem[]; coverage: number }) {
   return (
     <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
       <div className="mb-4 flex items-center justify-between">
@@ -35,12 +35,17 @@ export function AnalyticsAnomalies({ anomalies }: { anomalies: AnomalyItem[] }) 
         <span className="text-xs text-muted-foreground">3 дня vs предыдущие 7</span>
       </div>
 
-      {anomalies.length === 0 ? (
+      {coverage === 0 ? (
+        <div className="py-6 text-center">
+          <p className="text-sm font-medium">Недостаточно данных</p>
+          <p className="mt-1 text-xs text-muted-foreground">Нужны 10 завершённых дней по одному каналу.</p>
+        </div>
+      ) : anomalies.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 py-6 text-center">
           <CheckCircle2 className="size-7 text-emerald-400" />
-          <p className="text-sm font-medium text-foreground">Всё в норме</p>
+          <p className="text-sm font-medium text-foreground">Значимых отклонений нет</p>
           <p className="text-xs text-muted-foreground">
-            Значимых отклонений не обнаружено
+            Проверено каналов с достаточными данными: {coverage}
           </p>
         </div>
       ) : (

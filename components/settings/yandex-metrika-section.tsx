@@ -94,7 +94,7 @@ export function YandexMetrikaSection({
         <div>
           <h3 className="text-base font-semibold text-foreground">Яндекс.Метрика</h3>
           <p className="text-xs text-muted-foreground">
-            Автоматический импорт визитов, лидов и источников трафика
+            Импорт визитов по дням и источникам трафика
           </p>
         </div>
         {integration?.isActive && (

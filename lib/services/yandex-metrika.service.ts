@@ -1,6 +1,7 @@
 import type { YandexMetrikaIntegration } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { decryptToken } from "@/lib/security/token-crypto"
+import { parseDailyVisits } from "@/lib/services/metrika-daily"
 
 const METRIKA_API = "https://api-metrika.yandex.net/stat/v1/data"
 
@@ -12,6 +13,8 @@ interface MetrikaParams {
 }
 
 interface MetrikaApiResponse {
+  total_rows?: number
+  sampled?: boolean
   data: Array<{
     dimensions: Array<{ name: string }>
     metrics: number[]
@@ -33,38 +36,28 @@ async function callMetrikaApi(params: MetrikaParams): Promise<MetrikaApiResponse
   url.searchParams.set("id", params.counterId)
   url.searchParams.set("date1", params.date1)
   url.searchParams.set("date2", params.date2)
-  url.searchParams.set("dimensions", "ym:s:lastTrafficSource")
+  url.searchParams.set("dimensions", "ym:s:date,ym:s:lastTrafficSource")
   url.searchParams.set(
     "metrics",
-    "ym:s:visits,ym:s:users,ym:s:sumGoalReachesAny,ym:s:bounceRate"
+    "ym:s:visits"
   )
   url.searchParams.set("lang", "ru")
-  url.searchParams.set("limit", "20")
+  url.searchParams.set("limit", "10000")
+  url.searchParams.set("accuracy", "full")
 
   const res = await fetch(url.toString(), {
     headers: { Authorization: `OAuth ${params.accessToken}` },
+    signal: AbortSignal.timeout(30000),
   })
 
   if (!res.ok) {
-    const body = await res.text()
-    throw new Error(`Ошибка API Метрики (${res.status}): ${body}`)
+    throw new Error(`Ошибка API Метрики (${res.status})`)
   }
-  return res.json() as Promise<MetrikaApiResponse>
-}
-
-const SOURCE_LABELS: Record<string, string> = {
-  organic: "SEO / Органика",
-  direct: "Прямые заходы",
-  referral: "Реферальный трафик",
-  ad: "Яндекс Директ",
-  social: "Социальные сети",
-  email: "Email-рассылка",
-  messenger: "Мессенджеры",
-  internal: "Внутренний переход",
-}
-
-function mapTrafficSource(source: string): string {
-  return SOURCE_LABELS[source] ?? source
+  const result = await res.json() as MetrikaApiResponse
+  if (!Array.isArray(result.data) || result.sampled || (result.total_rows != null && result.total_rows > result.data.length)) {
+    throw new Error("Метрика вернула неполную статистику")
+  }
+  return result
 }
 
 /** Test connection with a real request — used before saving an integration. */
@@ -80,62 +73,37 @@ export async function testMetrikaConnection(
   })
 }
 
-/**
- * Syncs the last 30 days of traffic-source data into `Metric`.
- * Only clicks/impressions/leads are written — spend/revenue are never
- * touched here since Metrika doesn't know them and the user may have
- * entered those manually.
+/** Imports visits by actual day and traffic source. Never maps goals to leads,
+ * visits to clicks or users to ad impressions. Existing manual fields stay intact.
  */
 export async function syncYandexMetrika(
   integration: YandexMetrikaIntegration
 ): Promise<{ synced: number }> {
+  if (!integration.isActive) throw new Error("Интеграция отключена")
   const accessToken = decryptToken(integration.accessToken)
-  const today = isoDate(new Date())
+  const date1 = isoDate(daysAgo(29))
+  const date2 = isoDate(new Date())
+  const response = await callMetrikaApi({ counterId: integration.counterId, accessToken, date1, date2 })
+  const rows = parseDailyVisits(response.data, date1, date2)
 
-  const sourceData = await callMetrikaApi({
-    counterId: integration.counterId,
-    accessToken,
-    date1: isoDate(daysAgo(30)),
-    date2: today,
-  })
-
-  const date = new Date(today)
-  let synced = 0
-
-  for (const row of sourceData.data) {
-    const source = row.dimensions[0]?.name ?? "unknown"
-    const channel = mapTrafficSource(source)
-    const [visits, users, goals] = row.metrics
-
-    await prisma.metric.upsert({
-      where: {
-        projectId_channel_date: {
-          projectId: integration.projectId,
-          channel,
-          date,
-        },
-      },
-      create: {
-        projectId: integration.projectId,
-        channel,
-        date,
-        clicks: Math.round(visits ?? 0),
-        impressions: Math.round(users ?? 0),
-        leads: Math.round(goals ?? 0),
-      },
-      update: {
-        clicks: Math.round(visits ?? 0),
-        impressions: Math.round(users ?? 0),
-        leads: Math.round(goals ?? 0),
-      },
+  await prisma.$transaction(async tx => {
+    const current = await tx.yandexMetrikaIntegration.findUnique({ where: { id: integration.id } })
+    if (!current?.isActive || current.counterId !== integration.counterId || current.accessToken !== integration.accessToken) {
+      throw new Error("Настройки интеграции изменились во время синхронизации")
+    }
+    for (const row of rows) {
+      const date = new Date(row.date + "T00:00:00.000Z")
+      const channel = row.channel
+      await tx.metric.upsert({
+        where: { projectId_channel_date: { projectId: integration.projectId, channel, date } },
+        create: { projectId: integration.projectId, channel, date, visits: row.visits },
+        update: { visits: row.visits },
+      })
+    }
+    await tx.yandexMetrikaIntegration.update({
+      where: { id: integration.id },
+      data: { lastSyncAt: new Date(), syncError: null },
     })
-    synced++
-  }
-
-  await prisma.yandexMetrikaIntegration.update({
-    where: { id: integration.id },
-    data: { lastSyncAt: new Date(), syncError: null },
-  })
-
-  return { synced }
+  }, { timeout: 60000 })
+  return { synced: rows.length }
 }

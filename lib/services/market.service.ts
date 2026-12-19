@@ -60,6 +60,8 @@ export async function generateMarketAnalysis(
 ${formatSearchResultsForPrompt(searchResults)}`
 
   const { data, model } = await routeAI({
+    userId: project.userId,
+    projectId: project.id,
     task: "MARKET",
     plan,
     system: marketAnalysisSystem,

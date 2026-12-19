@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto"
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import { fieldKeys } from "../lib/business-research/profile"
+import { PLAN_LIMITS } from "../lib/config/plans"
 
 const mocks = vi.hoisted(() => ({ userId: "", routeAI: vi.fn() }))
 vi.mock("@/auth", () => ({ auth: async () => ({ user: { id: mocks.userId } }) }))
@@ -31,6 +32,13 @@ describe.skipIf(!process.env.BUSINESS_RESEARCH_TEST_DATABASE_URL)("business rese
     return row.id
   }
 
+  async function seedUsedSlots(userId: string, projectId: string, count: number) {
+    await db.aiUsageAttempt.createMany({ data: Array.from({ length: count }, () => ({
+      userId, projectId, requestId: randomUUID(), task: "COMPANY_ANALYSIS", plan: "FREE",
+      provider: "fixture", model: "fixture", status: "SUCCESS",
+    })) })
+  }
+
   beforeAll(async () => {
     process.env.DATABASE_URL = process.env.BUSINESS_RESEARCH_TEST_DATABASE_URL
     ;({ prisma: db } = await import("../lib/prisma"))
@@ -40,6 +48,7 @@ describe.skipIf(!process.env.BUSINESS_RESEARCH_TEST_DATABASE_URL)("business rese
 
   afterAll(async () => {
     if (!db) return
+    await db.aiUsageAttempt.deleteMany({ where: { userId: { in: users } } })
     await db.user.deleteMany({ where: { id: { in: users } } })
     await db.$disconnect()
   })
@@ -94,9 +103,7 @@ describe.skipIf(!process.env.BUSINESS_RESEARCH_TEST_DATABASE_URL)("business rese
     const owner = await user()
     mocks.routeAI.mockReset()
     const project = await db.project.create({ data: { name: "Пример", userId: owner } })
-    await db.aiArtifact.createMany({ data: Array.from({ length: 15 }, (_, i) => ({
-      projectId: project.id, type: "COMPANY_ANALYSIS", model: "fixture", inputHash: String(i), payload: {},
-    })) })
+    await seedUsedSlots(owner, project.id, PLAN_LIMITS.FREE.maxGenerationsPerMonth)
     await actions.saveResearchInputs(project.id, 0, input)
     const draft = await db.businessResearchDraft.findFirstOrThrow({ where: { userId: owner } })
     expect(await actions.runBusinessResearch(draft.id, draft.revision, randomUUID()))
@@ -108,9 +115,7 @@ describe.skipIf(!process.env.BUSINESS_RESEARCH_TEST_DATABASE_URL)("business rese
     const owner = await user()
     mocks.routeAI.mockReset().mockResolvedValue(ai())
     const project = await db.project.create({ data: { name: "Первый проект", userId: owner } })
-    await db.aiArtifact.createMany({ data: Array.from({ length: 14 }, (_, i) => ({
-      projectId: project.id, type: "COMPANY_ANALYSIS", model: "fixture", inputHash: String(i), payload: {},
-    })) })
+    await seedUsedSlots(owner, project.id, PLAN_LIMITS.FREE.maxGenerationsPerMonth - 1)
     await actions.saveResearchInputs(project.id, 0, input)
     await actions.saveResearchInputs(null, 0, { ...input, name: "Новый проект" })
     const drafts = await db.businessResearchDraft.findMany({ where: { userId: owner } })
@@ -119,7 +124,7 @@ describe.skipIf(!process.env.BUSINESS_RESEARCH_TEST_DATABASE_URL)("business rese
     ))
     expect(results.filter((result) => result.ok)).toHaveLength(1)
     expect(mocks.routeAI).toHaveBeenCalledTimes(1)
-    expect((await usage(owner)).generationsUsed).toBe(15)
+    expect((await usage(owner)).generationsUsed).toBe(PLAN_LIMITS.FREE.maxGenerationsPerMonth)
   })
 
   it("preserves known project data and refuses stale project updates", async () => {

@@ -68,6 +68,8 @@ export async function generateContentPlan(
     .join("\n\n---\n\n")
 
   const { data, model } = await routeAI({
+    userId: project.userId,
+    projectId: project.id,
     task: "CONTENT_PLAN",
     plan,
     system,

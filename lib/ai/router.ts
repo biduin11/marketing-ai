@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto"
+import { trackAiAttempt, AiQuotaError } from "@/lib/ai/usage-context"
 import { z } from "zod"
 import { resolveTaskConfig, type AITask, type AIProvider, type PlanName } from "@/lib/ai/models"
 import { generateStructuredWithAnthropic } from "@/lib/ai/generate-with-anthropic"
@@ -5,18 +7,21 @@ import { generateStructuredWithOpenAI } from "@/lib/ai/generate-with-openai"
 import { generateStructuredWithGemini } from "@/lib/ai/generate-with-gemini"
 import { generateStructuredWithClaudeHub } from "@/lib/ai/generate-with-claudehub"
 import { classifyError } from "@/lib/ai/errors"
+import { isProviderConfigured, AI_NOT_CONFIGURED } from "@/lib/ai/provider-config"
 
 export type { AIProvider }
 
-interface RouterRequest<T extends z.ZodType> {
-  task: AITask
+type RouterRequest<T extends z.ZodType> = {
   plan: PlanName
   system: string
   prompt: string
   schema: T
   maxTokens?: number
-  anthropicTimeoutMs?: number
-}
+  timeoutMs?: number
+} & (
+  { task: Exclude<AITask, "BUSINESS_RESEARCH">; userId: string; projectId: string }
+  | { task: "BUSINESS_RESEARCH" }
+)
 
 interface RouterResult<T> {
   data: T
@@ -42,7 +47,7 @@ function logRouterEvent(event: LogEvent): void {
     `Model: ${event.model}`,
     `Status: ${event.status[0]!.toUpperCase()}${event.status.slice(1)}`,
   ]
-  if (event.reason) parts.push(`Reason: ${event.reason}`)
+  if (event.reason) parts.push("Reason: provider error")
   if (event.fallbackProvider) parts.push(`Fallback Provider: ${event.fallbackProvider}`)
   parts.push(`Execution Time: ${event.executionTime}ms`)
   console.info(parts.join(" | "))
@@ -56,7 +61,7 @@ async function callProvider<T extends z.ZodType>(
     prompt: string
     schema: T
     maxTokens?: number
-    anthropicTimeoutMs?: number
+    timeoutMs?: number
   }
 ): Promise<{ data: z.infer<T>; model: string }> {
   switch (provider) {
@@ -67,7 +72,7 @@ async function callProvider<T extends z.ZodType>(
         schema: args.schema,
         model: args.model,
         maxTokens: args.maxTokens,
-        timeoutMs: args.anthropicTimeoutMs,
+        timeoutMs: args.timeoutMs,
       })
     case "openai":
       return generateStructuredWithOpenAI({
@@ -76,6 +81,7 @@ async function callProvider<T extends z.ZodType>(
         schema: args.schema,
         model: args.model,
         maxTokens: args.maxTokens,
+        timeoutMs: args.timeoutMs,
       })
     case "gemini":
       return generateStructuredWithGemini({
@@ -114,16 +120,39 @@ export async function routeAI<T extends z.ZodType>(
 ): Promise<RouterResult<z.infer<T>>> {
   const task = resolveTaskConfig(request.task, request.plan)
   const start = Date.now()
+  const requestId = randomUUID()
+  function runAttempt<R>(provider: AIProvider, model: string, isFallback: boolean, run: () => Promise<R>) {
+    // Research reserves its slot before search, including for drafts without a project.
+    if (request.task === "BUSINESS_RESEARCH") return run()
+    return trackAiAttempt({
+      requestId, userId: request.userId, projectId: request.projectId, task: request.task,
+      plan: request.plan, provider, model, isFallback,
+    }, run)
+  }
+
+  const fallbackModel = task.provider === "anthropic" ? "claude-sonnet-4.6" : request.plan === "FREE" ? "deepseek-v4-flash" : "gpt-5.4"
+  const callFallback = () => generateStructuredWithClaudeHub({
+    originalProvider: task.provider, plan: request.plan, system: request.system,
+    user: request.prompt, schema: request.schema, maxTokens: request.maxTokens, timeoutMs: request.timeoutMs,
+  })
+
+  // No request dispatched and no quota reserved if neither provider is configured.
+  if (!isProviderConfigured(task.provider)) {
+    if (!isProviderConfigured("claudehub")) throw new Error(AI_NOT_CONFIGURED)
+    // The configured alternative is the first actual attempt, not a second reservation.
+    const result = await runAttempt("claudehub", fallbackModel, false, callFallback)
+    return { data: result.data, model: result.model, provider: "claudehub", usedFallback: true, executionTime: Date.now() - start }
+  }
 
   try {
-    const result = await callProvider(task.provider, {
+    const result = await runAttempt(task.provider, task.model, false, () => callProvider(task.provider, {
       model: task.model,
       system: request.system,
       prompt: request.prompt,
       schema: request.schema,
       maxTokens: request.maxTokens,
-      anthropicTimeoutMs: request.anthropicTimeoutMs,
-    })
+      timeoutMs: request.timeoutMs,
+    }))
     const executionTime = Date.now() - start
     logRouterEvent({
       task: request.task,
@@ -140,10 +169,11 @@ export async function routeAI<T extends z.ZodType>(
       executionTime,
     }
   } catch (error) {
+    if (error instanceof AiQuotaError) throw error
     const { fallbackEligible, reason } = classifyError(error)
     const executionTime = Date.now() - start
 
-    if (!fallbackEligible) {
+    if (!fallbackEligible || !isProviderConfigured("claudehub")) {
       logRouterEvent({
         task: request.task,
         provider: task.provider,
@@ -167,21 +197,13 @@ export async function routeAI<T extends z.ZodType>(
 
     if (/missing (environment variable|api key)|is not set|is undefined/i.test(reason)) {
       console.warn(
-        `[AI Router] ${task.provider} key missing for task ${request.task} — falling back to ClaudeHub. Reason: ${reason}`
+        `[AI Router] ${task.provider} key missing for task ${request.task} — falling back to ClaudeHub.`
       )
     }
 
     // Max one retry, on ClaudeHub, no loop.
     try {
-      const fallback = await generateStructuredWithClaudeHub({
-        originalProvider: task.provider,
-        plan: request.plan,
-        system: request.system,
-        user: request.prompt,
-        schema: request.schema,
-        maxTokens: request.maxTokens,
-        anthropicTimeoutMs: request.anthropicTimeoutMs,
-      })
+      const fallback = await runAttempt("claudehub", fallbackModel, true, callFallback)
       const totalTime = Date.now() - start
       logRouterEvent({
         task: request.task,
