@@ -1,12 +1,10 @@
 "use client"
 
-import { useMemo, useState } from "react"
-import { toast } from "sonner"
-import { Loader2, ClipboardCheck, Target, Zap } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { runExpressAudit, type AuditItem } from "@/lib/actions/audit"
 import { AUDIT_QUESTIONS, categoryLabel } from "@/lib/audit-questions"
-import { TONE_CLASSES, type StatusTone } from "@/lib/status-variants"
 import { cn } from "@/lib/utils"
 
 interface AuditViewProps {
@@ -14,328 +12,226 @@ interface AuditViewProps {
   initialAudits: AuditItem[]
 }
 
-const IMPACT_TONE: Record<string, StatusTone> = {
-  "высокий": "danger",
-  "средний": "warning",
-  "низкий": "muted",
-}
-
-function scoreTone(score: number): StatusTone {
-  if (score >= 67) return "success"
-  if (score >= 34) return "warning"
-  return "danger"
-}
-
-const SCORE_BAR_CLASS: Record<StatusTone, string> = {
-  success: "bg-success",
-  warning: "bg-warning",
-  danger: "bg-danger",
-  neutral: "bg-foreground",
-  muted: "bg-muted-foreground",
-}
+const IMPACT_LABEL = { высокий: "высокое", средний: "среднее", низкий: "низкое" }
 
 const DATE_FORMAT = new Intl.DateTimeFormat("ru-RU", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
+  day: "2-digit", month: "2-digit", year: "numeric",
+  hour: "2-digit", minute: "2-digit", timeZone: "Europe/Moscow",
 })
 
-function ScoreRing({ score }: { score: number }) {
-  const radius = 40
-  const circumference = 2 * Math.PI * radius
-  return (
-    <div className="relative size-32 shrink-0">
-      <svg viewBox="0 0 100 100" className="size-full -rotate-90">
-        <circle cx="50" cy="50" r={radius} fill="none" stroke="var(--color-border)" strokeWidth="8" />
-        <circle
-          cx="50"
-          cy="50"
-          r={radius}
-          fill="none"
-          stroke="var(--color-foreground)"
-          strokeWidth="8"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={circumference * (1 - score / 100)}
-        />
-      </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="font-heading text-h1 text-foreground">{score}</span>
-        <span className="text-xs text-muted-foreground">из 100</span>
-      </div>
-    </div>
-  )
-}
+function AuditResult({ audit }: { audit: AuditItem }) {
+  const categories = Object.entries(audit.categoryScores)
 
-function AuditResult({
-  audit,
-  onRestart,
-}: {
-  audit: AuditItem
-  onRestart: () => void
-}) {
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="mb-6 rounded-2xl border border-border bg-card p-8 shadow-sm">
-        <div className="mb-6 flex items-center justify-between">
+    <div className="space-y-5">
+      <section className="rounded-xl border bg-card p-4 sm:p-6">
+        <div className="grid items-center gap-3 sm:grid-cols-[auto_1fr] sm:gap-6">
+          <p className="flex items-baseline gap-2 text-sm text-muted-foreground" aria-live="polite">
+            <span className="text-4xl font-semibold tracking-tight text-foreground tabular-nums">{audit.score}</span> из 100
+          </p>
           <div>
-            <h1 className="font-heading text-h2 text-foreground">Результат аудита</h1>
-            <p className="text-sm text-muted-foreground">
-              {DATE_FORMAT.format(new Date(audit.createdAt))}
-            </p>
-          </div>
-          <Button variant="outline" size="sm" onClick={onRestart}>
-            Пройти заново
-          </Button>
-        </div>
-
-        <div className="mb-6 flex items-center gap-8">
-          <ScoreRing score={audit.score} />
-          <div>
-            <p className="mb-1 font-heading text-h3 text-foreground">{audit.level}</p>
+            <h2 className="mb-1 text-lg font-semibold">{audit.level}</h2>
             <p className="text-sm leading-relaxed text-muted-foreground">{audit.summary}</p>
           </div>
         </div>
 
-        <div className="space-y-2">
-          {Object.entries(audit.categoryScores).map(([key, score]) => (
-            <div key={key} className="flex items-center gap-3">
-              <span className="w-40 shrink-0 text-xs text-muted-foreground">
-                {categoryLabel(key)}
-              </span>
-              <div className="h-1.5 flex-1 rounded-full bg-muted">
-                <div
-                  className={cn("h-1.5 rounded-full", SCORE_BAR_CLASS[scoreTone(score)])}
-                  style={{ width: `${score}%` }}
-                />
-              </div>
-              <span className="w-8 shrink-0 text-right text-xs font-medium text-foreground">
-                {score}%
-              </span>
+        {categories.length > 0 && (
+          <div className="mt-5 border-t pt-5">
+            <h2 className="mb-4 text-base font-semibold">Оценки по направлениям</h2>
+            <dl className="space-y-3">
+              {categories.map(([key, score]) => (
+                <div key={key} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 sm:grid-cols-[12rem_1fr]">
+                  <dt className="text-sm">{categoryLabel(key)}</dt>
+                  <dd className="contents sm:flex sm:items-center sm:gap-4">
+                    <div aria-hidden="true" className="col-span-2 row-start-2 h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                      <div className="h-full rounded-full bg-foreground" style={{ width: `${score}%` }} />
+                    </div>
+                    <span className="text-right text-sm font-medium tabular-nums sm:w-12">{score}%</span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
+      </section>
+
+      {audit.growthPoints.length > 0 && (
+        <section className="rounded-xl border bg-card p-4 sm:p-6">
+          <h2 className="text-base font-semibold">Что улучшить в первую очередь</h2>
+          <ol className="divide-y">
+            {audit.growthPoints.map((point, i) => (
+              <li key={i} className="py-4 last:pb-0">
+                <h3 className="text-sm font-semibold">{i + 1}. {point.title}</h3>
+                <p className="mt-1 text-xs text-muted-foreground">Влияние на бизнес — {IMPACT_LABEL[point.impact]}</p>
+                <p className="mt-2 text-sm leading-relaxed">{point.description}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {audit.quickWins.length > 0 && (
+        <section className="rounded-xl border bg-card p-4 sm:p-6">
+          <h2 className="text-base font-semibold">План на ближайшие две недели</h2>
+          <ul className="divide-y">
+            {audit.quickWins.map((action, i) => (
+              <li key={i} className="py-4 last:pb-0">
+                <div className="flex flex-wrap items-baseline justify-between gap-1">
+                  <h3 className="text-sm font-semibold">{action.title}</h3>
+                  <span className="text-xs text-muted-foreground">{action.timeframe}</span>
+                </div>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{action.description}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <details className="rounded-xl border bg-card px-4 sm:px-6">
+        <summary className="cursor-pointer py-4 text-sm font-semibold">Ответы на вопросы</summary>
+        <dl className="divide-y">
+          {AUDIT_QUESTIONS.map((question) => (
+            <div className="py-3 text-sm" key={question.id}>
+              <dt className="text-muted-foreground">{question.question}</dt>
+              <dd className="mt-1 font-medium">{question.options.find(opt => opt.value === audit.answers[question.id])?.label ?? "Нет ответа"}</dd>
             </div>
           ))}
-        </div>
-      </div>
-
-      <div className="mb-6 rounded-2xl border border-border bg-card p-6 shadow-sm">
-        <h2 className="mb-4 flex items-center gap-2 text-base font-semibold text-foreground">
-          <Target className="size-4" />
-          Топ-3 точки роста
-        </h2>
-        <div className="space-y-4">
-          {audit.growthPoints.map((gp, i) => {
-            const tone = TONE_CLASSES[IMPACT_TONE[gp.impact] ?? "muted"]
-            return (
-              <div key={i} className="flex gap-4">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground text-sm font-bold text-background">
-                  {i + 1}
-                </span>
-                <div>
-                  <div className="mb-1 flex items-center gap-2">
-                    <p className="text-sm font-semibold text-foreground">{gp.title}</p>
-                    <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium", tone.bg, tone.text)}>
-                      {gp.impact} импакт
-                    </span>
-                  </div>
-                  <p className="text-sm leading-relaxed text-muted-foreground">{gp.description}</p>
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      </div>
-
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-        <h2 className="mb-4 flex items-center gap-2 text-base font-semibold text-foreground">
-          <Zap className="size-4" />
-          Быстрые победы (до 2 недель)
-        </h2>
-        <div className="space-y-3">
-          {audit.quickWins.map((qw, i) => (
-            <div key={i} className="flex gap-3 rounded-xl border border-border bg-muted/30 p-3">
-              <span className="shrink-0 text-lg">✓</span>
-              <div>
-                <div className="mb-0.5 flex items-center gap-2">
-                  <p className="text-sm font-medium text-foreground">{qw.title}</p>
-                  <span className="rounded border border-border px-1.5 py-0.5 text-xs text-muted-foreground">
-                    {qw.timeframe}
-                  </span>
-                </div>
-                <p className="text-xs leading-relaxed text-muted-foreground">{qw.description}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+        </dl>
+      </details>
     </div>
   )
 }
 
 export function AuditView({ projectId, initialAudits }: AuditViewProps) {
-  const [audits, setAudits] = useState<AuditItem[]>(initialAudits)
-  const [mode, setMode] = useState<"form" | "result">(initialAudits.length > 0 ? "result" : "form")
-  const [activeAuditId, setActiveAuditId] = useState<string | null>(initialAudits[0]?.id ?? null)
+  const [audits, setAudits] = useState(initialAudits)
+  const [activeId, setActiveId] = useState(initialAudits[0]?.id)
+  const [showForm, setShowForm] = useState(!initialAudits.length)
   const [currentQ, setCurrentQ] = useState(0)
   const [answers, setAnswers] = useState<Record<string, number>>({})
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState("")
+  const heading = useRef<HTMLHeadingElement>(null)
+  const moved = useRef(false)
+  const activeAudit = audits.find(a => a.id === activeId)
 
-  const activeAudit = useMemo(
-    () => audits.find((a) => a.id === activeAuditId) ?? null,
-    [audits, activeAuditId]
-  )
+  useEffect(() => {
+    if (!moved.current) return
+    moved.current = false
+    heading.current?.focus({ preventScroll: true })
+    heading.current?.scrollIntoView({ block: "start" })
+  }, [showForm, currentQ])
 
-  function startForm() {
-    setCurrentQ(0)
-    setAnswers({})
-    setMode("form")
-  }
-
-  function handleAnswer(value: number) {
-    const question = AUDIT_QUESTIONS[currentQ]!
-    setAnswers((prev) => ({ ...prev, [question.id]: value }))
+  function navigate(index: number) {
+    moved.current = true
+    setError("")
+    setCurrentQ(index)
   }
 
   async function handleSubmit() {
     if (loading) return
     setLoading(true)
+    setError("")
     try {
       const result = await runExpressAudit(projectId, answers)
       if (!result.success) {
-        toast.error(result.error)
+        setError(result.error)
         return
       }
-      setAudits((prev) => [result.data, ...prev])
-      setActiveAuditId(result.data.id)
-      setMode("result")
-      toast.success("Аудит готов")
+      setAudits(prev => [result.data, ...prev])
+      setActiveId(result.data.id)
+      setAnswers({})
+      navigate(0)
+      setShowForm(false)
     } catch {
-      toast.error("Не удалось получить результат. Повторите попытку.")
+      setError("Не удалось получить результат. Проверьте соединение и повторите попытку.")
     } finally {
       setLoading(false)
     }
   }
 
-  if (mode === "result" && activeAudit) {
+  const count = Object.keys(answers).length
+  if (!showForm && activeAudit) {
     return (
-      <div>
-        <AuditResult audit={activeAudit} onRestart={startForm} />
-        {audits.length > 1 && (
-          <div className="mx-auto mt-6 max-w-3xl">
-            <h2 className="mb-3 text-sm font-semibold text-foreground">История аудитов</h2>
-            <div className="space-y-2">
-              {audits.map((a) => (
-                <button
-                  key={a.id}
-                  type="button"
-                  onClick={() => setActiveAuditId(a.id)}
-                  className={cn(
-                    "flex w-full items-center justify-between rounded-xl border p-3 text-left transition-colors",
-                    a.id === activeAuditId
-                      ? "border-foreground bg-muted"
-                      : "border-border bg-card hover:bg-muted/50"
-                  )}
-                >
-                  <span className="text-sm text-foreground">{DATE_FORMAT.format(new Date(a.createdAt))}</span>
-                  <div className="flex items-center gap-3">
-                    <span className="text-sm font-semibold text-foreground">{a.score}/100</span>
-                    <span className="text-xs text-muted-foreground">{a.level}</span>
-                  </div>
-                </button>
+      <div className="mx-auto max-w-3xl space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 ref={heading} tabIndex={-1} className="scroll-mt-6 font-heading text-h2">Результат аудита</h1>
+          <Button variant="outline" onClick={() => { moved.current = true; setShowForm(true) }}>
+            {count ? "Продолжить аудит" : "Пройти заново"}
+          </Button>
+        </div>
+        {audits.length > 1 ? (
+          <label className="flex flex-wrap items-center gap-2 text-sm">
+            История аудитов (МСК)
+            <select className="min-h-11 w-full rounded-md border bg-card px-2 text-sm sm:w-auto" value={activeId} onChange={event => setActiveId(event.target.value)}>
+              {audits.map(a => (
+                <option key={a.id} value={a.id}>{DATE_FORMAT.format(new Date(a.createdAt))} · {a.score}/100</option>
               ))}
-            </div>
-          </div>
+            </select>
+          </label>
+        ) : (
+          <p className="text-sm text-muted-foreground">{DATE_FORMAT.format(new Date(activeAudit.createdAt))} МСК</p>
         )}
+        <AuditResult key={activeAudit.id} audit={activeAudit} />
       </div>
     )
   }
 
   const question = AUDIT_QUESTIONS[currentQ]!
-  const isLast = currentQ === AUDIT_QUESTIONS.length - 1
-  const answeredCount = Object.keys(answers).length
-  const progress = Math.round((answeredCount / AUDIT_QUESTIONS.length) * 100)
-
+  const total = AUDIT_QUESTIONS.length
+  const isLast = currentQ === total - 1
   return (
-    <div className="mx-auto max-w-2xl">
-      <div className="mb-8 text-center">
-        <h1 className="mb-2 font-heading text-h2 text-foreground">Экспресс-аудит маркетинга</h1>
-        <p className="text-sm text-muted-foreground">{AUDIT_QUESTIONS.length} вопросов о маркетинге компании</p>
-      </div>
-
-      <div className="mb-8">
-        <div className="mb-2 flex justify-between text-xs text-muted-foreground">
-          <span>
-            Вопрос {currentQ + 1} из {AUDIT_QUESTIONS.length}
-          </span>
-          <span>{progress}%</span>
-        </div>
-        <div className="h-1.5 rounded-full bg-muted">
-          <div
-            className="h-1.5 rounded-full bg-foreground transition-all duration-300"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-      </div>
-
-      <div className="rounded-2xl border border-border bg-card p-8 shadow-sm">
-        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          {question.category}
-        </p>
-        <h2 aria-live="polite" className="mb-6 font-heading text-h3 text-foreground">{question.question}</h2>
-
-        <div className="space-y-3">
-          {question.options.map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              aria-pressed={answers[question.id] === opt.value}
-              disabled={loading}
-              onClick={() => handleAnswer(opt.value)}
-              className={cn(
-                "w-full rounded-xl border p-4 text-left text-sm transition-all",
-                answers[question.id] === opt.value
-                  ? "border-foreground bg-foreground text-background"
-                  : "border-border text-foreground hover:border-foreground/40"
-              )}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="mt-4 flex flex-wrap justify-between gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => setCurrentQ((q) => Math.max(0, q - 1))}
-          disabled={loading || currentQ === 0}
-        >
-          ← Назад
-        </Button>
-
-        {!isLast ? (
-          <Button
-            size="sm"
-            onClick={() => setCurrentQ(currentQ + 1)}
-            disabled={answers[question.id] === undefined}
-          >
-            Далее →
-          </Button>
-        ) : (
-          <Button size="sm" onClick={handleSubmit} disabled={answeredCount < AUDIT_QUESTIONS.length || loading}>
-            {loading ? (
-              <>
-                <Loader2 className="size-3.5 animate-spin" />
-                Анализирую...
-              </>
-            ) : (
-              <>
-                <ClipboardCheck className="size-3.5" />
-                Получить результат
-              </>
-            )}
+    <div className="mx-auto max-w-2xl space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="font-heading text-h2">Экспресс-аудит маркетинга</h1>
+        {activeAudit && (
+          <Button variant="outline" disabled={loading} onClick={() => { moved.current = true; setShowForm(false) }}>
+            К результату
           </Button>
         )}
+      </div>
+      <div className="rounded-xl border bg-card p-4 sm:p-7">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-1 text-sm text-muted-foreground">
+          <span>Вопрос {currentQ + 1} из {total}</span>
+          <span>{question.category}</span>
+        </div>
+        <div role="progressbar" aria-label="Дано ответов" aria-valuenow={count} aria-valuemin={0} aria-valuemax={total} className="mb-5 h-1.5 overflow-hidden rounded-full bg-muted">
+          <div className="h-full bg-brand" style={{ width: `${100 * count / total}%` }} />
+        </div>
+        <h2 ref={heading} tabIndex={-1} id="audit-question" className="mb-4 scroll-mt-24 text-lg font-semibold leading-snug sm:text-xl">
+          <span className="sr-only">Вопрос {currentQ + 1} из {total}. </span>
+          {question.question}
+        </h2>
+        <div role="radiogroup" aria-labelledby="audit-question" className="space-y-2" key={question.id}>
+          {question.options.map(opt => {
+            const selected = answers[question.id] === opt.value
+            return (
+              <label key={opt.value} className={cn(
+                "flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border px-3 py-3 text-sm sm:px-4",
+                selected ? "border-foreground bg-muted font-medium" : "border-border hover:border-muted-foreground",
+                loading && "cursor-wait"
+              )}>
+                <input type="radio" name={question.id} className="size-4 shrink-0 accent-foreground"
+                  checked={selected} disabled={loading} value={opt.value}
+                  onChange={() => { setAnswers(prev => ({ ...prev, [question.id]: opt.value })); setError("") }} />
+                {opt.label}
+              </label>
+            )
+          })}
+        </div>
+        {isLast && <p className="mt-4 text-sm text-muted-foreground">ИИ подготовит оценку и рекомендации по вашим ответам. Результат сохранится в проекте.</p>}
+        {error && <p className="mt-4 text-sm text-danger" role="alert">{error}</p>}
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          {currentQ > 0 && (
+            <Button className="px-3" variant="outline" disabled={loading} onClick={() => navigate(currentQ - 1)}>Назад</Button>
+          )}
+          {isLast ? (
+            <Button className="ml-auto px-3" onClick={handleSubmit} disabled={count < total || loading}>
+              {loading ? <><Loader2 className="size-4 animate-spin" />Подготовка…</> : "Получить результат"}
+            </Button>
+          ) : (
+            <Button className="ml-auto px-6" disabled={answers[question.id] === undefined} onClick={() => navigate(currentQ + 1)}>Далее</Button>
+          )}
+        </div>
       </div>
     </div>
   )
