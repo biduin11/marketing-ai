@@ -4,6 +4,7 @@ import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { z } from "zod"
 import { SignalType, SignalPriority } from "@prisma/client"
+import { restoreRussianText } from "@/lib/ai/restore-russian-text"
 
 export type InboxSignalRow = {
   id: string
@@ -35,6 +36,8 @@ export async function listInboxSignals(projectId: string): Promise<InboxSignalRo
 
   return signals.map((s) => ({
     ...s,
+    title: s.type === "STRATEGY" ? restoreRussianText(s.title) : s.title,
+    body: s.type === "STRATEGY" ? restoreRussianText(s.body) : s.body,
     createdAt: s.createdAt.toISOString(),
   }))
 }

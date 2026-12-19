@@ -1,15 +1,19 @@
 import type { ArtifactType } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
+import { restoreRussianJson } from "@/lib/ai/restore-russian-text"
 
 /** Returns the latest version of an artifact of the given type for a project. */
 export async function getLatestArtifact(
   projectId: string,
   type: ArtifactType
 ) {
-  return prisma.aiArtifact.findFirst({
+  const artifact = await prisma.aiArtifact.findFirst({
     where: { projectId, type },
     orderBy: { version: "desc" },
   })
+  return artifact && type === "DIRECTOR_DAILY"
+    ? { ...artifact, payload: restoreRussianJson(artifact.payload) }
+    : artifact
 }
 
 /** Returns all versions of an artifact type for a project, newest first. */
