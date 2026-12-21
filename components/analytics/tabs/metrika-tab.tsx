@@ -96,30 +96,30 @@ interface Props {
 export function MetrikaTab({ projectId, integration, days }: Props) {
   const [goalId, setGoalId] = useState("")
   const [goals, setGoals] = useState<MetrikaReport["goals"]>([])
-  const [report, setReport] = useState<MetrikaReport | null>(null)
-  const [isLoading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [result, setResult] = useState<{ key: string; report?: MetrikaReport; error?: string } | null>(null)
   const [revision, setRevision] = useState(0)
+  const requestKey = JSON.stringify([projectId, integration?.counterId, days, goalId, revision])
+  const isLoading = !!integration?.isActive && result?.key !== requestKey
+  const report = result?.key === requestKey ? result.report ?? null : null
+  const error = result?.key === requestKey ? result.error ?? null : null
 
   useEffect(() => {
     if (!integration?.isActive) return
     let active = true
-    setLoading(true)
-    setReport(null)
-    setError(null)
     getMetrikaReport({ projectId, days, goalId: goalId || undefined })
-      .then(result => {
+      .then(response => {
         if (!active) return
-        if (!result.success) setError(result.error)
+        if (!response.success) setResult({ key: requestKey, error: response.error })
         else {
-          setReport(result.data)
-          setGoals(result.data.goals)
+          setResult({ key: requestKey, report: response.data })
+          setGoals(response.data.goals)
         }
       })
-      .catch(() => { if (active) setError("Не удалось загрузить отчёт. Повторите попытку.") })
-      .finally(() => { if (active) setLoading(false) })
+      .catch(() => {
+        if (active) setResult({ key: requestKey, error: "Не удалось загрузить отчёт. Повторите попытку." })
+      })
     return () => { active = false }
-  }, [projectId, integration?.counterId, integration?.isActive, days, goalId, revision])
+  }, [projectId, integration?.isActive, days, goalId, requestKey])
 
   if (!integration?.isActive) {
     return (
