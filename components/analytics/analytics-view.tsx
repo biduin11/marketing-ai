@@ -27,6 +27,7 @@ import { AttributionTab } from "@/components/analytics/tabs/attribution-tab"
 import { AiInsightsTab } from "@/components/analytics/tabs/ai-insights-tab"
 import { ComparisonDashboard } from "@/components/analytics/comparison-dashboard"
 import { RoiCalculator } from "@/components/analytics/roi-calculator"
+import { MetrikaTab } from "@/components/analytics/tabs/metrika-tab"
 import { syncNow, type YandexMetrikaIntegrationItem } from "@/lib/actions/yandex-metrika"
 import type { ContentPlan } from "@/lib/ai/schemas/contentPlan"
 import type { AudienceSegments, BuyerPersona } from "@/lib/ai/schemas/audience"
@@ -62,9 +63,9 @@ interface AnalyticsViewProps {
 }
 
 type Range = "7d" | "30d" | "90d"
-type Tab = "overview" | "content" | "audience" | "channels" | "campaigns" | "conversions" | "attribution" | "comparison" | "ai" | "roi"
+type Tab = "overview" | "metrika" | "content" | "audience" | "channels" | "campaigns" | "conversions" | "attribution" | "comparison" | "ai" | "roi"
 
-const RANGES: { label: string; value: Range; days: number }[] = [
+const RANGES: { label: string; value: Range; days: 7 | 30 | 90 }[] = [
   { label: "7 дней", value: "7d", days: 7 },
   { label: "30 дней", value: "30d", days: 30 },
   { label: "90 дней", value: "90d", days: 90 },
@@ -72,6 +73,7 @@ const RANGES: { label: string; value: Range; days: number }[] = [
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "overview", label: "Обзор" },
+  { id: "metrika", label: "Яндекс Метрика" },
   { id: "content", label: "Контент" },
   { id: "audience", label: "Аудитория" },
   { id: "channels", label: "Каналы" },
@@ -110,7 +112,7 @@ export function AnalyticsView({
   yandexMetrikaIntegration,
 }: AnalyticsViewProps) {
   const [range, setRange] = useState<Range>("30d")
-  const [tab, setTab] = useState<Tab>(initialChannel ? "channels" : initialTab ?? "overview")
+  const [tab, setTab] = useState<Tab>(initialChannel ? "channels" : initialTab ?? (yandexMetrikaIntegration?.isActive ? "metrika" : "overview"))
   const [editingMetric, setEditingMetric] = useState<Metric | null>(null)
   const [metrikaIntegration, setMetrikaIntegration] = useState(yandexMetrikaIntegration)
   const [isSyncPending, startSyncTransition] = useTransition()
@@ -120,6 +122,7 @@ export function AnalyticsView({
       const result = await syncNow(projectId)
       if (!result.success) {
         toast.error(result.error)
+        setMetrikaIntegration(prev => prev ? { ...prev, syncError: result.error } : prev)
         return
       }
       setMetrikaIntegration((prev) =>
@@ -241,9 +244,9 @@ export function AnalyticsView({
           <h1 className="font-heading text-h2 text-foreground">Аналитика</h1>
           <p className="text-sm text-muted-foreground">
             {formatDateRu(from)} — {formatDateRu(to)}
-            <span className="block text-xs text-muted-foreground">
+            {tab !== "metrika" && <span className="block text-xs text-muted-foreground">
               {previous.length ? `Для сравнения ${formatDateRu(prevFrom)} — ${formatDateRu(prevTo)}` : "Нет данных предыдущего периода"}
-            </span>
+            </span>}
           </p>
         </div>
 
@@ -266,36 +269,38 @@ export function AnalyticsView({
             ))}
           </div>
 
-          <Button variant="outline" size="sm" disabled={!current.length}
+          {tab !== "metrika" && <Button variant="outline" size="sm" disabled={!current.length}
             onClick={() => downloadFile("metrics-" + range + ".csv", metricsCsv(current), "text/csv")}>
             <Download className="size-3.5" />
             CSV
-          </Button>
+          </Button>}
           <Link href="/settings#channels" aria-label="Настроить каналы" title="Настроить каналы"
             className="grid size-11 place-items-center rounded-md border bg-card hover:bg-muted sm:size-9">
             <Settings2 className="size-4" />
           </Link>
-          <MetricFormDialog
+          {tab !== "metrika" && <MetricFormDialog
             key={editingMetric?.id ?? "new"}
             projectId={projectId}
             channels={channels}
             editingMetric={editingMetric}
             onEditClose={() => setEditingMetric(null)}
-          />
+          />}
         </div>
       </div>
 
-      {metrikaIntegration?.isActive && (
-        <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/50 p-3">
+      {metrikaIntegration?.isActive && tab !== "metrika" && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-muted/50 p-3">
           <div className="flex size-6 shrink-0 items-center justify-center rounded bg-[#FC3F1D]">
             <span className="text-xs font-bold text-white">Я</span>
           </div>
-          <p className="flex-1 text-xs text-muted-foreground">
-            Данные автоматически импортируются из Яндекс.Метрики
+          <p className="min-w-[140px] flex-1 text-xs text-muted-foreground">
+            Визиты из счётчика Метрики № {metrikaIntegration.counterId}
             {metrikaIntegration.lastSyncAt &&
-              ` · Обновлено ${new Date(metrikaIntegration.lastSyncAt).toLocaleDateString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`}
-            {" · Импортируются визиты по дням. Лиды, клики, показы, расходы и выручка вносятся отдельно."}
+              ` · Импортировано ${new Date(metrikaIntegration.lastSyncAt).toLocaleDateString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`}
+            {" · Импортируются визиты по дням, не рекламные клики и не продажи."}
+            {metrikaIntegration.syncError && <span className="block text-danger">Ошибка импорта: {metrikaIntegration.syncError}</span>}
           </p>
+          <button type="button" className="shrink-0 text-xs font-medium text-foreground underline" onClick={() => setTab("metrika")}>Отчёт сайта</button>
           <button
             onClick={handleMetrikaSync}
             disabled={isSyncPending}
@@ -331,6 +336,9 @@ export function AnalyticsView({
         {TABS.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
       </select>
       {/* Tab content */}
+      {tab === "metrika" && (
+        <MetrikaTab key={projectId + ":" + (metrikaIntegration?.counterId ?? "")} projectId={projectId} integration={metrikaIntegration} days={RANGES.find(r => r.value === range)!.days} />
+      )}
       {tab === "overview" && (
         metrics.length === 0 ? (
           <div className="flex items-center justify-center">

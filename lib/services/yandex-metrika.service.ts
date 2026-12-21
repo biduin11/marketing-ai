@@ -33,10 +33,11 @@ function daysAgo(n: number): Date {
 
 async function callMetrikaApi(params: MetrikaParams): Promise<MetrikaApiResponse> {
   const url = new URL(METRIKA_API)
-  url.searchParams.set("id", params.counterId)
+  url.searchParams.set("ids", params.counterId)
   url.searchParams.set("date1", params.date1)
   url.searchParams.set("date2", params.date2)
   url.searchParams.set("dimensions", "ym:s:date,ym:s:lastTrafficSource")
+  url.searchParams.set("attribution", "last")
   url.searchParams.set(
     "metrics",
     "ym:s:visits"
@@ -47,10 +48,14 @@ async function callMetrikaApi(params: MetrikaParams): Promise<MetrikaApiResponse
 
   const res = await fetch(url.toString(), {
     headers: { Authorization: `OAuth ${params.accessToken}` },
+    cache: "no-store",
+    redirect: "error",
     signal: AbortSignal.timeout(30000),
   })
 
   if (!res.ok) {
+    if (res.status === 401 || res.status === 403) throw new Error("Метрика не предоставила доступ: проверьте OAuth-токен и право metrika:read")
+    if (res.status === 429) throw new Error("Лимит запросов Яндекс Метрики. Попробуйте позже.")
     throw new Error(`Ошибка API Метрики (${res.status})`)
   }
   const result = await res.json() as MetrikaApiResponse

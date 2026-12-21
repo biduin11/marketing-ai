@@ -63,8 +63,9 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
 
   return (
     <AnalyticsView
+      key={project.id}
       initialChannel={typeof channel === "string" ? channel : undefined}
-      initialTab={tab === "campaigns" ? "campaigns" : undefined}
+      initialTab={tab === "campaigns" || tab === "metrika" || tab === "overview" ? tab : undefined}
       projectId={project.id}
       metrics={metrics}
       channels={channels}

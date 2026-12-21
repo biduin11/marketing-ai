@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 import { toast } from "sonner"
 import { Loader2, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -94,7 +95,7 @@ export function YandexMetrikaSection({
         <div>
           <h3 className="text-base font-semibold text-foreground">Яндекс.Метрика</h3>
           <p className="text-xs text-muted-foreground">
-            Импорт визитов по дням и источникам трафика
+            Прямой отчёт по статистике сайта и импорт визитов по дням
           </p>
         </div>
         {integration?.isActive && (
@@ -112,7 +113,7 @@ export function YandexMetrikaSection({
               1. ID счётчика — в URL Метрики: metrika.yandex.ru/stat/id/<b>XXXXXXXX</b>
             </p>
             <p>
-              2. OAuth токен — oauth.yandex.ru → создай приложение → права: <b>metrika:read</b>
+              2. <a className="underline" href="https://yandex.ru/dev/metrika/ru/intro/quick-start" target="_blank" rel="noreferrer">Получить OAuth-токен</a> с правом <b>metrika:read</b>
             </p>
           </div>
 
@@ -133,6 +134,7 @@ export function YandexMetrikaSection({
                 type="password"
                 value={accessToken}
                 onChange={(e) => setAccessToken(e.target.value)}
+                autoComplete="off"
                 placeholder="y0_AgAAAA..."
               />
             </div>
@@ -174,7 +176,8 @@ export function YandexMetrikaSection({
             </div>
           )}
 
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Link href="/analytics?tab=metrika" className="inline-flex min-h-9 items-center rounded-full border border-border px-3 text-xs font-medium text-foreground hover:bg-muted">Открыть отчёт</Link>
             <Button variant="outline" size="sm" onClick={handleSyncNow} disabled={syncing}>
               {syncing ? (
                 <>
@@ -199,7 +202,7 @@ export function YandexMetrikaSection({
           </div>
 
           <p className="text-xs text-muted-foreground">
-            Автоматическая синхронизация каждый день в 06:00
+            Автоматический импорт визитов каждый день в 06:00 UTC. Отчёт сайта загружается из API при открытии.
           </p>
         </div>
       )}
