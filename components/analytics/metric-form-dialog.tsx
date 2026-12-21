@@ -38,9 +38,10 @@ const emptyForm = () => ({
 function initialForm(metric?: Metric | null): ReturnType<typeof emptyForm> {
   if (!metric) return emptyForm()
 
+  const storedMetric = metric
   function displayed(field: FactField) {
     // Historic values are not trusted; the owner explicitly re-enters each known fact.
-    const v = isManual(metric) ? factValue(metric, field) : null
+    const v = isManual(storedMetric) ? factValue(storedMetric, field) : null
     return v == null ? "" : String(v)
   }
   return {
