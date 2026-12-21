@@ -120,7 +120,7 @@ export const AI_TASKS = {
     byPlan: {
       FREE: { provider: "openai", model: OPENAI_FAST_MODEL },
       PRO: { provider: "openai", model: "gpt-6.1-sol" },
-      MAX: { provider: "openai", model: "gpt-5.6-sol" },
+      MAX: { provider: "openai", model: "gpt-6.1-sol" },
     },
   },
   AUDIENCE: {
@@ -128,7 +128,7 @@ export const AI_TASKS = {
     byPlan: {
       FREE: { provider: "openai", model: OPENAI_FAST_MODEL },
       PRO: { provider: "openai", model: "gpt-6.1-sol" },
-      MAX: { provider: "openai", model: "gpt-5.6-sol" },
+      MAX: { provider: "openai", model: "gpt-6.1-sol" },
     },
   },
   PRODUCT: {
@@ -136,7 +136,7 @@ export const AI_TASKS = {
     byPlan: {
       FREE: { provider: "openai", model: OPENAI_FAST_MODEL },
       PRO: { provider: "openai", model: "gpt-6.1-sol" },
-      MAX: { provider: "openai", model: "gpt-5.6-sol" },
+      MAX: { provider: "openai", model: "gpt-6.1-sol" },
     },
   },
   BRIEFS: {
@@ -144,7 +144,7 @@ export const AI_TASKS = {
     byPlan: {
       FREE: { provider: "openai", model: OPENAI_FAST_MODEL },
       PRO: { provider: "openai", model: "gpt-6.1-sol" },
-      MAX: { provider: "openai", model: "gpt-5.5" },
+      MAX: { provider: "openai", model: "gpt-6.1-sol" },
     },
   },
   EXPRESS_AUDIT: {
@@ -152,7 +152,7 @@ export const AI_TASKS = {
     byPlan: {
       FREE: { provider: "openai", model: OPENAI_FAST_MODEL },
       PRO: { provider: "openai", model: "gpt-6.1-sol" },
-      MAX: { provider: "openai", model: "gpt-5.5" },
+      MAX: { provider: "openai", model: "gpt-6.1-sol" },
     },
   },
 

@@ -6,6 +6,13 @@ it("routes standard report generation to the provider's replacement for the reti
   expect(resolveTaskConfig("REPORT", "PRO")).toMatchObject({ provider: "openai", model: "gpt-6-luna" })
 })
 
+it.each(["CJM", "AUDIENCE", "PRODUCT", "BRIEFS", "EXPRESS_AUDIT"] as const)(
+  "routes MAX %s to the GPT Team/Plus model supported by the Responses client",
+  (task) => {
+    expect(resolveTaskConfig(task, "MAX")).toMatchObject({ provider: "openai", model: "gpt-6.1-sol" })
+  }
+)
+
 it("routes configured Anthropic tasks to models listed by the configured provider", () => {
   for (const task of Object.keys(AI_TASKS) as AITask[]) {
     for (const plan of ["FREE", "PRO", "MAX"] as const) {
