@@ -1,4 +1,5 @@
 import type { Metric } from "@prisma/client"
+import { FACT_FIELDS, factValue, isManual } from "@/lib/services/analytics-facts"
 import type { TimeSeriesPoint } from "@/lib/services/analytics.service"
 
 // Metric dates are calendar dates stored as UTC midnight. Start weeks on Monday.
@@ -22,14 +23,14 @@ export function groupByWeek(points: TimeSeriesPoint[]): TimeSeriesPoint[] {
 }
 
 export function metricsCsv(metrics: Metric[]) {
-  const rows = metrics.map(m => {
+  const rows = metrics.filter(isManual).map(m => {
     const channel = m.channel.replace(/[\r\n]/g, " ").replace(/"/g, '""')
     const safeChannel = /^\s*[=+@-]/.test(channel) ? "'" + channel : channel
     return [new Date(m.date).toISOString().slice(0, 10), '"' + safeChannel + '"',
-      m.spend, m.revenue, m.leads, m.clicks, m.impressions, m.visits, m.sales, m.newCustomers, m.grossProfit]
+      ...FACT_FIELDS.map(field => factValue(m, field)), 'Ручной ввод']
       .map(value => typeof value === "number" ? String(value).replace(".", ",") : value).join(";")
   })
-  return "\uFEFFДата;Канал;Расходы;Выручка;Лиды;Клики;Показы;Визиты;Продажи;Новые клиенты;Валовая прибыль до рекламы\r\n" + rows.join("\r\n")
+  return "\uFEFFДата;Канал;Расходы;Выручка;Лиды;Клики;Показы;Визиты;Продажи;Новые клиенты;Валовая прибыль до рекламы;Источник\r\n" + rows.join("\r\n")
 }
 
 export function downloadFile(name: string, text: string, type: string) {

@@ -50,7 +50,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       const project = activeProjects[nextProject++]!
       try {
         const plan = getEffectivePlan(project.user.plan, project.user.planExpiresAt)
-        const metrics = await prisma.metric.findMany({ where: { projectId: project.id }, orderBy: { date: "asc" } })
+        const metrics = await prisma.metric.findMany({ where: { projectId: project.id, source: "MANUAL", knownFields: { hasEvery: ["spend", "revenue", "leads", "clicks", "impressions"] } }, orderBy: { date: "asc" } })
         const artifact = await generateDirectorAnalysis(project, plan, metrics, { timeoutMs: PROVIDER_TIMEOUT_MS })
         await createInboxSignalsFromDirector(project.id, artifact.payload, metrics)
         processed++

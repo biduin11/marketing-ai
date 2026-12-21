@@ -187,6 +187,9 @@ model Metric {
   sales        Int?
   newCustomers Int?
   grossProfit  Float?
+  source       String?
+  knownFields  String[] @default([])
+  counterId    String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

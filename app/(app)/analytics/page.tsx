@@ -3,12 +3,9 @@ import { EmptyState } from "@/components/empty-state"
 import { AnalyticsView } from "@/components/analytics/analytics-view"
 import { getActiveProjectId } from "@/lib/actions/active-project"
 import { getProject } from "@/lib/actions/projects"
-import { listMetrics } from "@/lib/actions/metrics"
+import { listAnalyticsRecords } from "@/lib/actions/metrics"
 import { getChannels } from "@/lib/actions/channels"
 import { getYandexMetrikaIntegration } from "@/lib/actions/yandex-metrika"
-import { getLatestArtifact } from "@/lib/services/artifacts"
-import { contentPlanSchema } from "@/lib/ai/schemas/contentPlan"
-import { audienceSegmentsSchema, buyerPersonaSchema } from "@/lib/ai/schemas/audience"
 
 export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<{ channel?: string; tab?: string }> }) {
   const { channel, tab } = await searchParams
@@ -39,27 +36,12 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
     )
   }
 
-  const [metrics, channelItems, contentArtifact, audienceArtifact, personaArtifact, yandexMetrikaIntegration] =
-    await Promise.all([
-      listMetrics(projectId),
+  const [metrics, channelItems, yandexMetrikaIntegration] = await Promise.all([
+      listAnalyticsRecords(projectId),
       getChannels(projectId),
-      getLatestArtifact(projectId, "CONTENT_PLAN"),
-      getLatestArtifact(projectId, "AUDIENCE_SEGMENTS"),
-      getLatestArtifact(projectId, "BUYER_PERSONA"),
       getYandexMetrikaIntegration(projectId),
     ])
-
-  const channels = channelItems.map((c) => c.name)
-
-  const contentPlanResult = contentArtifact
-    ? contentPlanSchema.safeParse(contentArtifact.payload)
-    : null
-  const audienceResult = audienceArtifact
-    ? audienceSegmentsSchema.safeParse(audienceArtifact.payload)
-    : null
-  const personaResult = personaArtifact
-    ? buyerPersonaSchema.safeParse(personaArtifact.payload)
-    : null
+  const channels = channelItems.map(c => c.name)
 
   return (
     <AnalyticsView
@@ -70,9 +52,6 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
       metrics={metrics}
       channels={channels}
       budget={project.budget ?? null}
-      contentPlan={contentPlanResult?.success ? contentPlanResult.data : null}
-      audienceSegments={audienceResult?.success ? audienceResult.data : null}
-      buyerPersona={personaResult?.success ? personaResult.data : null}
       conversionRate={project.conversionRate ?? null}
       avgCheck={project.avgCheck ?? null}
       yandexMetrikaIntegration={yandexMetrikaIntegration}

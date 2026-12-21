@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Pencil, Trash2, Loader2 } from "lucide-react"
 import type { Metric } from "@prisma/client"
+import { factValue, type FactField } from "@/lib/services/analytics-facts"
 import { deleteMetric } from "@/lib/actions/metrics"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 
 interface MetricsListProps {
   metrics: Metric[]
+  unverified?: boolean
   onEdit: (metric: Metric) => void
 }
 
@@ -26,10 +28,15 @@ function fmt(v: number): string {
   return v.toLocaleString("ru-RU")
 }
 
-export function MetricsList({ metrics, onEdit }: MetricsListProps) {
+export function MetricsList({ metrics, onEdit, unverified = false }: MetricsListProps) {
   const router = useRouter()
   const [confirmMetric, setConfirmMetric] = useState<Metric | null>(null)
   const [loadingDelete, setLoadingDelete] = useState(false)
+
+  function value(metric: Metric, field: FactField, money = false) {
+    const n = unverified ? metric[field] : factValue(metric, field)
+    return n == null ? "—" : fmt(n) + (money ? " ₽" : "")
+  }
 
   async function handleDelete() {
     if (!confirmMetric) return
@@ -54,13 +61,14 @@ export function MetricsList({ metrics, onEdit }: MetricsListProps) {
     <>
       <div className="rounded-2xl border border-border bg-card shadow-sm">
         <div className="border-b border-border px-5 py-3">
-          <p className="text-sm font-semibold text-foreground">Введённые метрики</p>
+          <p className="text-sm font-semibold text-foreground">{unverified ? "История без подтверждённого источника" : "Подтверждённые ручные записи"}</p>
+          {unverified && <p className="mt-1 text-xs text-muted-foreground">Сохранённые старые значения приведены только для сверки, не участвуют ни в одной сводке. Старые нули могли быть подставлены автоматически. Войдите в запись и внесите значения по первичному отчёту.</p>}
         </div>
 
         {metrics.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">Метрик пока нет</p>
         ) : (
-          <div role="region" aria-label="Введённые метрики" tabIndex={0} className="overflow-x-auto">
+          <div role="region" aria-label={unverified ? "Непроверенная история" : "Ручные метрики"} tabIndex={0} className="overflow-x-auto">
             <table className="w-full whitespace-nowrap">
               <thead>
                 <tr className="border-b border-border bg-muted">
@@ -85,21 +93,21 @@ export function MetricsList({ metrics, onEdit }: MetricsListProps) {
                     <tr key={m.id} className="hover:bg-muted">
                       <td className="px-4 py-3 text-sm text-foreground">{formatDate(m.date)}</td>
                       <td className="px-4 py-3 text-sm font-medium text-foreground">{m.channel}</td>
-                      <td className="px-4 py-3 text-right text-sm tabular-nums text-foreground">{fmt(m.spend)} ₽</td>
-                      <td className="px-4 py-3 text-right text-sm tabular-nums text-foreground">{fmt(m.revenue)} ₽</td>
-                      <td className="px-4 py-3 text-right text-sm tabular-nums text-foreground">{m.leads}</td>
-                      <td className="px-4 py-3 text-right text-sm tabular-nums text-foreground">{m.clicks}</td>
-                      <td className="px-4 py-3 text-right text-sm tabular-nums text-foreground">{fmt(m.impressions)}</td>
-                      <td className="px-4 py-3 text-right text-sm tabular-nums text-foreground">{m.visits == null ? "—" : fmt(m.visits)}</td>
-                      <td className="px-4 py-3 text-right text-sm tabular-nums text-foreground">{m.sales == null ? "—" : fmt(m.sales)}</td>
-                      <td className="px-4 py-3 text-right text-sm tabular-nums text-foreground">{m.newCustomers == null ? "—" : fmt(m.newCustomers)}</td>
-                      <td className="px-4 py-3 text-right text-sm tabular-nums text-foreground">{m.grossProfit == null ? "—" : fmt(m.grossProfit) + " ₽"}</td>
+                      <td className="px-4 py-3 text-right text-sm tabular-nums text-foreground">{value(m, "spend", true)}</td>
+                      <td className="px-4 py-3 text-right text-sm tabular-nums text-foreground">{value(m, "revenue", true)}</td>
+                      <td className="px-4 py-3 text-right text-sm tabular-nums text-foreground">{value(m, "leads")}</td>
+                      <td className="px-4 py-3 text-right text-sm tabular-nums text-foreground">{value(m, "clicks")}</td>
+                      <td className="px-4 py-3 text-right text-sm tabular-nums text-foreground">{value(m, "impressions")}</td>
+                      <td className="px-4 py-3 text-right text-sm tabular-nums text-foreground">{value(m, "visits")}</td>
+                      <td className="px-4 py-3 text-right text-sm tabular-nums text-foreground">{value(m, "sales")}</td>
+                      <td className="px-4 py-3 text-right text-sm tabular-nums text-foreground">{value(m, "newCustomers")}</td>
+                      <td className="px-4 py-3 text-right text-sm tabular-nums text-foreground">{value(m, "grossProfit", true)}</td>
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1">
                           <button
                             onClick={() => onEdit(m)}
                             className="grid size-11 place-items-center rounded-md sm:size-9 text-muted-foreground transition-colors hover:bg-border hover:text-foreground"
-                            title="Редактировать"
+                            title={unverified ? "Проверить и подтвердить" : "Редактировать"}
                           >
                             <Pencil size={14} />
                           </button>

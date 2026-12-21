@@ -68,7 +68,7 @@ async function buildMetricsContext(projectId: string): Promise<string> {
   const since = new Date()
   since.setDate(since.getDate() - 30)
   const metrics = await prisma.metric.findMany({
-    where: { projectId, date: { gte: since } },
+    where: { projectId, date: { gte: since }, source: "MANUAL", knownFields: { hasEvery: ["spend", "revenue", "leads", "clicks", "impressions"] } },
   })
   if (metrics.length === 0) return "метрики не заведены"
 

@@ -172,6 +172,7 @@ export async function getProjectByToken(token: string): Promise<ClientDashboardD
     prisma.metric.findMany({
       where: {
         projectId: project.id,
+        source: "MANUAL", knownFields: { hasEvery: ["spend", "revenue", "leads", "clicks", "impressions"] },
         date: { gte: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)), lte: now },
       },
     }),

@@ -6,6 +6,7 @@ const metric = (overrides: Partial<Metric> = {}): Metric => ({
   id: "m", projectId: "p", channel: "Test", date: new Date("2026-07-01"),
   createdAt: new Date(), updatedAt: new Date(), spend: 100, revenue: 500,
   leads: 10, clicks: 50, impressions: 100, sales: 3, visits: 40,
+  source: "MANUAL", knownFields: ["spend", "revenue", "leads", "clicks", "impressions", "sales", "visits", "newCustomers", "grossProfit"], counterId: null,
   newCustomers: 2, grossProfit: 250, ...overrides,
 })
 

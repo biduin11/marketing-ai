@@ -14,6 +14,6 @@ it("keeps a weekly total unknown when a day has no sales data", () => {
 })
 
 it("quotes channel names, escapes formulas and distinguishes absent values from zero", () => {
-  const metric = { ...point, date: new Date(point.date), channel: '=a;"b"', visits: null, spend: 3.5 } as Metric
+  const metric = { ...point, date: new Date(point.date), channel: '=a;"b"', visits: null, spend: 3.5, source: "MANUAL", knownFields: ["spend","revenue","leads","clicks","impressions","sales"], counterId: null } as Metric
   expect(metricsCsv([metric])).toContain(`2026-01-01;"'=a;""b""";3,5;25;100;500;800;;0;;`)
 })

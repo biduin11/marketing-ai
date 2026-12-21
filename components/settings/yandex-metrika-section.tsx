@@ -69,7 +69,7 @@ export function YandexMetrikaSection({
       setIntegration((prev) =>
         prev ? { ...prev, lastSyncAt: new Date().toISOString(), syncError: null } : prev
       )
-      toast.success(`Синхронизировано метрик: ${result.data.synced}`)
+      toast.success(`Обновлено строк посещаемости за 30 дней: ${result.data.synced}`)
     } finally {
       setSyncing(false)
     }

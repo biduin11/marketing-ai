@@ -101,8 +101,8 @@ export async function syncYandexMetrika(
       const channel = row.channel
       await tx.metric.upsert({
         where: { projectId_channel_date: { projectId: integration.projectId, channel, date } },
-        create: { projectId: integration.projectId, channel, date, visits: row.visits },
-        update: { visits: row.visits },
+        create: { projectId: integration.projectId, channel, date, visits: row.visits, source: "METRIKA", knownFields: ["visits"], counterId: integration.counterId },
+        update: { visits: row.visits, source: "METRIKA", knownFields: ["visits"], counterId: integration.counterId },
       })
     }
     await tx.yandexMetrikaIntegration.update({
